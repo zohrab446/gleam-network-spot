@@ -16,7 +16,8 @@ import { AuthProvider } from "../lib/auth";
 import { Toaster } from "../components/ui/sonner";
 import { initAntiBot } from "../lib/antibot";
 import { PromoBanner } from "@/components/PromoBanner";
-import { useT } from "@/lib/i18n";
+import { useT, useLanguage } from "@/lib/i18n";
+import { startPageTranslation, stopPageTranslation } from "@/lib/page-translator";
 import { HumanVerification } from "@/components/HumanVerification";
 
 function NotFoundComponent() {
@@ -131,6 +132,13 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const lang = useLanguage();
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    if (lang === "en") startPageTranslation();
+    else stopPageTranslation();
+  }, [lang]);
 
   useEffect(() => {
     initAntiBot();

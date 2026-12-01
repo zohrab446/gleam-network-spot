@@ -21,3 +21,4 @@
 - Roles live in public.user_roles (app_role enum) checked via has_role; admin-only writes (e.g. competitions) are enforced by RLS and a server-side has_role check, never client state.
 - Private project covers are readable by their owner or signed-in viewers only when referenced by that owner's project; this preserves profile images without exposing unattached uploads.
 - Career modules use real account evidence only as activity counts, never verified skill levels; disconnected jobs, invitations, matching and exams use an explicitly labelled session-only demo store with no real applications or profile sharing. Company screens require a database-backed company/admin role and never assign roles from browser state.
+- Site-wide English uses useT for new code; legacy hardcoded Turkish UI is translated client-side by src/lib/page-translator.ts from src/lib/en-dict.ts (mark user content data-no-translate). Why: whole-site EN without rewriting every page.

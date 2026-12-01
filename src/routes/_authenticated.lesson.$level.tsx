@@ -350,7 +350,7 @@ function LessonPage() {
               >
                 {done ? <Check className="h-3.5 w-3.5" /> : isLocked ? <Lock className="h-3 w-3" /> : l.level}
               </span>
-              <span className="min-w-0 flex-1 truncate">{l.title}</span>
+              <span className="min-w-0 flex-1 truncate">{localizeLesson(l, language).title}</span>
             </span>
           );
           return (

@@ -1,3 +1,5 @@
+import { useLanguage } from "@/lib/i18n";
+import { localizeLesson } from "@/data/i18n";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, BookOpen, Code2, Coins, Flame, Folder, Gift, Trophy, Zap, Star, Clock, Award, FileText, Users, Briefcase, Quote, Eye, Heart, Crown } from "lucide-react";
@@ -44,7 +46,9 @@ function Dashboard() {
   if (isLoading || progressLoading || !profile) return <AppShell dashboard><Skeleton className="h-60 rounded-2xl" /><div className="mt-5 grid grid-cols-3 gap-4"><Skeleton className="h-44" /><Skeleton className="h-44" /><Skeleton className="h-44" /></div></AppShell>;
   const completed = new Set(progress.map((p) => p.level));
   const continueLevel = nextLessonLevel(progress);
-  const lesson = getLesson(continueLevel);
+  const language = useLanguage();
+  const rawLesson = getLesson(continueLevel);
+  const lesson = rawLesson ? localizeLesson(rawLesson, language) : rawLesson;
   const pct = levelProgress(profile.level, profile.xp);
   const dailyClaimed = profile.last_login_reward_date === new Date().toISOString().slice(0, 10);
   const score = (row: typeof leaders[number]) => scope === "monthly" ? row.monthly_xp : row.xp;

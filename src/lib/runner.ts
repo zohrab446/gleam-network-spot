@@ -385,15 +385,16 @@ function checkOne(check: LessonCheck, lesson: Lesson, files: Files, logs: string
       const actPx = /^(-?\d+(?:\.\d+)?)px$/.exec(actual.trim());
       if (expPx && actPx && Math.abs(Number(expPx[1]) - Number(actPx[1])) < 0.6) return true;
       // Bazı tarayıcılar (Safari) hesaplanmış line-height'ı farklı döndürür: yazılan kuralı da oku.
-      if (check.property === "line-height" && expPx) {
+      if ((check.property === "line-height" || check.property === "font-size") && expPx) {
         try {
           for (const sheet of Array.from(doc.styleSheets)) {
             for (const rule of Array.from(sheet.cssRules)) {
               const r = rule as CSSStyleRule;
               if (!r.selectorText || !el.matches(r.selectorText)) continue;
-              const v = r.style.getPropertyValue("line-height").trim();
-              const n = /^(\d+(?:\.\d+)?)(px|em|%)?$/.exec(v);
+              const v = r.style.getPropertyValue(check.property).trim();
+              const n = /^(\d+(?:\.\d+)?)(px|em|rem|%)?$/.exec(v);
               if (!n) continue;
+              if (!n[2] && check.property === "font-size") continue;
               const num = Number(n[1]);
               const px = n[2] === "px" ? num : n[2] === "%" ? (num / 100) * 16 : num * 16;
               if (Math.abs(px - Number(expPx[1])) < 0.6) return true;

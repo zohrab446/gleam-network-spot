@@ -68,15 +68,32 @@ export const executeRemote = createServerFn({ method: "POST" })
     }
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 25_000);
+    const timer = setTimeout(() => controller.abort(), 45_000);
     try {
-      const res = await fetch(WANDBOX_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) {
+      // Wandbox bazen geçici altyapı hatası (OCI/crun) döndürür: birkaç kez yeniden dene.
+      let res!: Response;
+      let json: WandboxResponse | null = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        res = await fetch(WANDBOX_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "User-Agent": "CodeQuest/1.0" },
+          signal: controller.signal,
+          body: JSON.stringify(body),
+        });
+        if (!res.ok) {
+          if (res.status >= 500 && attempt < 2) continue;
+          break;
+        }
+        json = (await res.json()) as WandboxResponse;
+        const infra = /OCI runtime error|Resource temporarily unavailable/i.test(json.compiler_error ?? "");
+        if (infra && attempt < 2) {
+          json = null;
+          await new Promise((r) => setTimeout(r, 800));
+          continue;
+        }
+        break;
+      }
+      if (!json) {
         const text = await res.text().catch(() => "");
         console.error("[wandbox] http", res.status, text.slice(0, 300));
         return {
@@ -89,7 +106,6 @@ export const executeRemote = createServerFn({ method: "POST" })
           ok: false,
         };
       }
-      const json = (await res.json()) as WandboxResponse;
       const rawCompileError = json.compiler_error || "";
       const compileError = normalizeJavaPaths(rawCompileError.trim() && json.status !== "0" ? rawCompileError : "");
       const exitOk = json.status === "0";

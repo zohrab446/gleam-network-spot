@@ -134,10 +134,16 @@ export function buildWebDocument(lesson: Lesson, files: Files): string {
         `<script src="script.js" type="text/cq-inlined" data-cq-inlined="true"></script>\n<script>\n${escapeScript(js)}\n</script>`,
     );
   if (lesson.language === "react" && jsx !== undefined) {
+    // Öğrenci render satırını silerse veya `export default` yazarsa da App ekrana basılsın.
+    let code = jsx.replace(/^\s*export\s+default\s+(?=function|class)/m, "").replace(/^\s*export\s+default\s+App\s*;?\s*$/m, "");
+    if (/\b(function|const|let|class)\s+App\b/.test(code) && !/\.render\s*\(/.test(code)) {
+      code += '\n\nReactDOM.createRoot(document.getElementById("root")).render(<App />);';
+    }
+    const jsxCode = code;
     html = html.replace(
       BABEL_RE,
       () =>
-        `<script src="App.jsx" type="text/cq-inlined" data-cq-inlined="true"></script>\n<script type="text/babel" data-presets="react">\n${escapeScript(jsx)}\n</script>`,
+        `<script src="App.jsx" type="text/cq-inlined" data-cq-inlined="true"></script>\n<script type="text/babel" data-presets="react">\n${escapeScript(jsxCode)}\n</script>`,
     );
     html = injectIntoHead(html, REACT_CDN);
   }
@@ -374,6 +380,15 @@ function checkOne(check: LessonCheck, lesson: Lesson, files: Files, logs: string
       if (!el) return false;
       const actual = win.getComputedStyle(el).getPropertyValue(check.property);
       if (styleMatches(actual, check.value)) return true;
+      // px değerlerinde küçük yuvarlama farklarını kabul et.
+      const expPx = /^(-?\d+(?:\.\d+)?)px$/.exec(check.value.trim());
+      const actPx = /^(-?\d+(?:\.\d+)?)px$/.exec(actual.trim());
+      if (expPx && actPx && Math.abs(Number(expPx[1]) - Number(actPx[1])) < 0.6) return true;
+      // line-height: oran olarak da kabul et (1.8 × font-size).
+      if (check.property === "line-height" && expPx && actPx) {
+        const fs = parseFloat(win.getComputedStyle(el).fontSize);
+        if (fs && Math.abs(Number(actPx[1]) / fs - Number(expPx[1]) / 16) < 0.02) return true;
+      }
       // Yüzde değerleri tarayıcı px'e çevirir: üst elemana oranla karşılaştır.
       const pct = /^(-?\d+(?:\.\d+)?)%$/.exec(check.value.trim());
       if (pct && (check.property === "width" || check.property === "height")) {

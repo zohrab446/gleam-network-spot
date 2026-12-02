@@ -384,6 +384,25 @@ function checkOne(check: LessonCheck, lesson: Lesson, files: Files, logs: string
       const expPx = /^(-?\d+(?:\.\d+)?)px$/.exec(check.value.trim());
       const actPx = /^(-?\d+(?:\.\d+)?)px$/.exec(actual.trim());
       if (expPx && actPx && Math.abs(Number(expPx[1]) - Number(actPx[1])) < 0.6) return true;
+      // Bazı tarayıcılar (Safari) hesaplanmış line-height'ı farklı döndürür: yazılan kuralı da oku.
+      if (check.property === "line-height" && expPx) {
+        try {
+          for (const sheet of Array.from(doc.styleSheets)) {
+            for (const rule of Array.from(sheet.cssRules)) {
+              const r = rule as CSSStyleRule;
+              if (!r.selectorText || !el.matches(r.selectorText)) continue;
+              const v = r.style.getPropertyValue("line-height").trim();
+              const n = /^(\d+(?:\.\d+)?)(px|em|%)?$/.exec(v);
+              if (!n) continue;
+              const num = Number(n[1]);
+              const px = n[2] === "px" ? num : n[2] === "%" ? (num / 100) * 16 : num * 16;
+              if (Math.abs(px - Number(expPx[1])) < 0.6) return true;
+            }
+          }
+        } catch {
+          /* yoksay */
+        }
+      }
       // line-height: oran olarak da kabul et (1.8 × font-size).
       if (check.property === "line-height" && expPx && actPx) {
         const fs = parseFloat(win.getComputedStyle(el).fontSize);

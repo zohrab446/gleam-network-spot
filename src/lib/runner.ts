@@ -384,6 +384,8 @@ function checkOne(check: LessonCheck, lesson: Lesson, files: Files, logs: string
       const expPx = /^(-?\d+(?:\.\d+)?)px$/.exec(check.value.trim());
       const actPx = /^(-?\d+(?:\.\d+)?)px$/.exec(actual.trim());
       if (expPx && actPx && Math.abs(Number(expPx[1]) - Number(actPx[1])) < 0.6) return true;
+      // Ekran ölçeği (ör. Windows %125) kenarlık kalınlığını cihaz pikseline yuvarlar: 3px → 2.4px.
+      if (expPx && actPx && /^border(-(top|right|bottom|left))?-width$/.test(check.property) && Math.abs(Number(expPx[1]) - Number(actPx[1])) < 1) return true;
       // Bazı tarayıcılar (Safari) hesaplanmış line-height'ı farklı döndürür: yazılan kuralı da oku.
       if ((check.property === "line-height" || check.property === "font-size") && expPx) {
         try {

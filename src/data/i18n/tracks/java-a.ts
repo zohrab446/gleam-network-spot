@@ -343,7 +343,7 @@ export const JAVA_A_EN: TrackTranslations = {
       "Add another static double sum(double a, double b) method with the same name.",
       "Call and print both inside main: sum(2,3) and sum(2.5, 1.5)",
     ],
-    challenge: "Write two overloaded methods, sum(int,int) and sum(double,double), call both and print them.",
+    challenge: "Write two overloaded methods, sum(int,int) and sum(double,double); in main call sum(2, 3) and sum(2.5, 1.5) and print the results (5 and 4.0).",
     files: {
       "Main.java": `public class Main {\n  // TODO: overload the sum methods\n\n  public static void main(String[] args) {\n    // TODO: call two different sum methods\n  }\n}`,
     },

@@ -395,7 +395,7 @@ export const JAVA_A: Lesson[] = [
       "Aynı isimle static double sum(double a, double b) metodu daha ekle.",
       "main içinde her ikisini de çağır ve yazdır: sum(2,3) ve sum(2.5, 1.5)",
     ],
-    challenge: "sum(int,int) ve sum(double,double) adında iki overload metot yaz, her ikisini de çağırıp yazdır.",
+    challenge: "sum(int,int) ve sum(double,double) adında iki overload metot yaz; main içinde sum(2, 3) ve sum(2.5, 1.5) çağırıp sonuçlarını (5 ve 4.0) yazdır.",
     files: [
       { name: "Main.java", content: `public class Main {\n  // TODO: sum metotlarını overload et\n\n  public static void main(String[] args) {\n    // TODO: iki farklı sum çağır\n  }\n}` },
     ],

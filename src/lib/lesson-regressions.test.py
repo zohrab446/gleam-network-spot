@@ -10,7 +10,7 @@ class LessonRegressionTests(unittest.TestCase):
     def setUpClass(cls):
         cls.playwright = sync_playwright().start()
         cls.browser = cls.playwright.chromium.launch(headless=True)
-        cls.page = cls.browser.new_page()
+        cls.page = cls.browser.new_page(device_scale_factor=1.25)
         cls.page.goto("http://localhost:8080", wait_until="domcontentloaded")
 
     @classmethod

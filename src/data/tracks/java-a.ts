@@ -491,7 +491,7 @@ export const JAVA_A: Lesson[] = [
       "main içinde Dog d = new Dog(); ile nesne oluştur.",
       'd.name = "Karabas"; ata, sonra System.out.println(d.name); yazdır.',
     ],
-    challenge: "Dog sınıfı tanımla (String name alanı), bir nesne oluştur, name alanını ata ve yazdır.",
+    challenge: "Dog sınıfı tanımla (String name alanı), bir nesne oluştur, name alanına "Karabas" ata ve yazdır.",
     files: [
       { name: "Main.java", content: `public class Main {\n  public static void main(String[] args) {\n    // TODO: Dog nesnesi oluştur ve name ata\n  }\n}\n\n// TODO: class Dog tanımla\n` },
     ],
@@ -563,7 +563,7 @@ export const JAVA_A: Lesson[] = [
       "Box() { size = 1; } ve Box(int size) { this.size = size; } iki constructor ekle.",
       "main içinde Box b1 = new Box(); Box b2 = new Box(5); ikisinin size'ını yazdır.",
     ],
-    challenge: "Box sınıfına parametresiz ve parametreli constructor ekle; iki nesne oluştur, size değerlerini yazdır.",
+    challenge: "Box sınıfına parametresiz ve parametreli constructor ekle; parametresiz olan size = 1 atasın; new Box() ve new Box(5) ile iki nesne oluştur, size değerlerini (1 ve 5) yazdır.",
     files: [
       { name: "Main.java", content: `public class Main {\n  public static void main(String[] args) {\n    // TODO: iki Box nesnesi oluştur ve size yazdır\n  }\n}\n\n// TODO: class Box tanımla (iki constructor)\n` },
     ],

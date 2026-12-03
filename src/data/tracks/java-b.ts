@@ -669,7 +669,7 @@ export const JAVA_B: Lesson[] = [
       "Main'de Account oluştur, deposit(100), withdraw(150) çağır, try/catch ile e.getMessage() yazdır; sonra getBalance() yazdır.",
     ],
     challenge:
-      "InsufficientFundsException (extends Exception) tanımla. Account sınıfında private double balance, getBalance(), deposit(double amount) (balance += amount) ve withdraw(double amount) throws Exception (amount > balance ise InsufficientFundsException fırlat, aksi halde balance -= amount) metotlarını yaz. Main'de bir Account oluştur, deposit(100) yap, withdraw(150) çağırıp try/catch ile hatayı yazdır, ardından getBalance() değerini yazdır.",
+      "InsufficientFundsException (extends Exception) tanımla. Account sınıfında private double balance, getBalance(), deposit(double amount) (balance += amount) ve withdraw(double amount) throws Exception (amount > balance ise "Insufficient funds" mesajıyla InsufficientFundsException fırlat, aksi halde balance -= amount) metotlarını yaz. Main'de bir Account oluştur, deposit(100) yap, withdraw(150) çağırıp try/catch ile hatayı yazdır, ardından getBalance() değerini yazdır. Beklenen çıktı: Insufficient funds ve 100.0",
     files: [
       {
         name: "Main.java",

@@ -439,10 +439,10 @@ export const JAVA_B_EN: TrackTranslations = {
     hints: [
       "Make the InsufficientFundsException class extend Exception.",
       "In the Account class, write private double balance, deposit(double) and withdraw(double) (throws Exception) methods; in withdraw, if amount > balance, throw new InsufficientFundsException(\"Insufficient funds\");.",
-      "In main, create an Account, call deposit(100), withdraw(150), print e.getMessage() in try/catch; then print getBalance().",
+      "In main, create an Account, call deposit(100), withdraw(150), print e.getMessage() in try/catch; then print getBalance(). Expected output: Insufficient funds and 100.0",
     ],
     challenge:
-      "Define InsufficientFundsException (extends Exception). In the Account class, write private double balance, getBalance(), deposit(double amount) (balance += amount), and withdraw(double amount) throws Exception (throw InsufficientFundsException if amount > balance, otherwise balance -= amount). In main, create an Account, deposit(100), call withdraw(150) and print the error via try/catch, then print getBalance().",
+      "Define InsufficientFundsException (extends Exception). In the Account class, write private double balance, getBalance(), deposit(double amount) (balance += amount), and withdraw(double amount) throws Exception (throw InsufficientFundsException with the message "Insufficient funds" if amount > balance, otherwise balance -= amount). In main, create an Account, deposit(100), call withdraw(150) and print the error via try/catch, then print getBalance().",
     files: {
       "Main.java": `// TODO: make InsufficientFundsException extend Exception\nclass InsufficientFundsException {\n  InsufficientFundsException(String m) {\n  }\n}\n\nclass Account {\n  private double balance = 0;\n\n  public double getBalance() {\n    return balance;\n  }\n\n  public void deposit(double amount) {\n    balance += amount;\n  }\n\n  // TODO: write the withdraw(double amount) throws Exception method\n  public void withdraw(double amount) throws Exception {\n  }\n}\n\npublic class Main {\n  public static void main(String[] args) {\n    Account acc = new Account();\n    acc.deposit(100);\n    try {\n      acc.withdraw(150);\n    } catch (Exception e) {\n      System.out.println(e.getMessage());\n    }\n    System.out.println(acc.getBalance());\n  }\n}`,
     },

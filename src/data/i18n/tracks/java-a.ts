@@ -427,7 +427,7 @@ export const JAVA_A_EN: TrackTranslations = {
       "Create an object inside main with Dog d = new Dog();",
       'Assign d.name = "Karabas"; then print System.out.println(d.name);',
     ],
-    challenge: "Define a Dog class (with a String name field), create an object, assign the name field, and print it.",
+    challenge: "Define a Dog class (with a String name field), create an object, assign "Karabas" to the name field, and print it.",
     files: {
       "Main.java": `public class Main {\n  public static void main(String[] args) {\n    // TODO: create a Dog object and set name\n  }\n}\n\n// TODO: define class Dog\n`,
     },
@@ -490,7 +490,7 @@ export const JAVA_A_EN: TrackTranslations = {
       "Add two constructors: Box() { size = 1; } and Box(int size) { this.size = size; }.",
       "Inside main: Box b1 = new Box(); Box b2 = new Box(5); print both sizes.",
     ],
-    challenge: "Add a parameterless and a parameterized constructor to the Box class; create two objects and print their size values.",
+    challenge: "Add a parameterless and a parameterized constructor to the Box class; the parameterless one sets size = 1; create new Box() and new Box(5) and print their size values (1 and 5).",
     files: {
       "Main.java": `public class Main {\n  public static void main(String[] args) {\n    // TODO: create two Box objects and print their size\n  }\n}\n\n// TODO: define class Box (two constructors)\n`,
     },

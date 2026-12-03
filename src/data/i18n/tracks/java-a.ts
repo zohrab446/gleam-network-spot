@@ -427,7 +427,7 @@ export const JAVA_A_EN: TrackTranslations = {
       "Create an object inside main with Dog d = new Dog();",
       'Assign d.name = "Karabas"; then print System.out.println(d.name);',
     ],
-    challenge: "Define a Dog class (with a String name field), create an object, assign "Karabas" to the name field, and print it.",
+    challenge: "Define a Dog class (with a String name field), create an object, assign \"Karabas\" to the name field, and print it.",
     files: {
       "Main.java": `public class Main {\n  public static void main(String[] args) {\n    // TODO: create a Dog object and set name\n  }\n}\n\n// TODO: define class Dog\n`,
     },

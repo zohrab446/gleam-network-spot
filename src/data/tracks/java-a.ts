@@ -491,7 +491,7 @@ export const JAVA_A: Lesson[] = [
       "main içinde Dog d = new Dog(); ile nesne oluştur.",
       'd.name = "Karabas"; ata, sonra System.out.println(d.name); yazdır.',
     ],
-    challenge: "Dog sınıfı tanımla (String name alanı), bir nesne oluştur, name alanına "Karabas" ata ve yazdır.",
+    challenge: "Dog sınıfı tanımla (String name alanı), bir nesne oluştur, name alanına \"Karabas\" ata ve yazdır.",
     files: [
       { name: "Main.java", content: `public class Main {\n  public static void main(String[] args) {\n    // TODO: Dog nesnesi oluştur ve name ata\n  }\n}\n\n// TODO: class Dog tanımla\n` },
     ],

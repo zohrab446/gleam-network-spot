@@ -2,12 +2,19 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { verifyExecute } from "./turnstile-middleware";
+import {
+  isRetryableWandboxHttp,
+  isTransientWandboxMessage,
+  WANDBOX_MAX_ATTEMPTS,
+  wandboxCompiler,
+  wandboxRetryDelayMs,
+} from "./execute-policy";
 
 const WANDBOX_URL = "https://wandbox.org/api/compile.json";
 
-const RUNTIMES: Record<"cpp" | "java", { compiler: string; file: string; options?: string }> = {
-  cpp: { compiler: "gcc-head", file: "main.cpp", options: "warning,gnu++2b" },
-  java: { compiler: "openjdk-jdk-21+35", file: "Main.java" },
+const RUNTIMES: Record<"cpp" | "java", { file: string; options?: string }> = {
+  cpp: { file: "main.cpp", options: "warning,gnu++2b" },
+  java: { file: "Main.java" },
 };
 
 /** Java'da wandbox ana dosyayı prog.java olarak yazar; sınıf adı uyuşmazlığını launcher ile çözüyoruz. */
@@ -45,75 +52,88 @@ export const executeRemote = createServerFn({ method: "POST" })
     const mainFile = data.files.find((f) => f.name === runtime.file) ?? data.files[0]!;
     const extras = data.files.filter((f) => f !== mainFile);
 
-    let body: Record<string, unknown>;
-    if (data.language === "java") {
-      const codes = [{ file: runtime.file, code: mainFile.content }, ...extras.map((f) => ({ file: f.name, code: f.content }))];
-      body = {
-        compiler: runtime.compiler,
-        code: JAVA_LAUNCHER,
-        codes,
-        stdin: data.stdin ?? "",
-        "compiler-option-raw": codes.map((c) => c.file).join("\n"),
-        // Türkçe karakterler (ş, ğ, ı) stdin/stdout'ta bozulmasın.
-        "runtime-option-raw": "-Dfile.encoding=UTF-8\n-Dstdout.encoding=UTF-8\n-Dstderr.encoding=UTF-8\n-Dstdin.encoding=UTF-8",
-      };
-    } else {
-      body = {
-        compiler: runtime.compiler,
+    const makeBody = (compiler: string): Record<string, unknown> => {
+      if (data.language === "java") {
+        const codes = [{ file: runtime.file, code: mainFile.content }, ...extras.map((f) => ({ file: f.name, code: f.content }))];
+        return {
+          compiler,
+          code: JAVA_LAUNCHER,
+          codes,
+          stdin: data.stdin ?? "",
+          "compiler-option-raw": codes.map((c) => c.file).join("\n"),
+          // Türkçe karakterler (ş, ğ, ı) stdin/stdout'ta bozulmasın.
+          "runtime-option-raw": "-Dfile.encoding=UTF-8\n-Dstdout.encoding=UTF-8\n-Dstderr.encoding=UTF-8\n-Dstdin.encoding=UTF-8",
+        };
+      }
+      return {
+        compiler,
         code: mainFile.content,
         codes: extras.map((f) => ({ file: f.name, code: f.content })),
         stdin: data.stdin ?? "",
         options: runtime.options,
       };
-    }
+    };
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 45_000);
+    const timer = setTimeout(() => controller.abort(), 60_000);
     try {
-      // Wandbox bazen geçici altyapı hatası (OCI/crun) döndürür: birkaç kez yeniden dene.
-      let res!: Response;
-      let json: WandboxResponse | null = null;
-      for (let attempt = 0; attempt < 3; attempt++) {
-        res = await fetch(WANDBOX_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "User-Agent": "CodeQuest/1.0" },
-          signal: controller.signal,
-          body: JSON.stringify(body),
-        });
-        if (!res.ok) {
-          if (res.status >= 500 && attempt < 2) continue;
-          break;
+      let lastHttpStatus = 0;
+      for (let attempt = 0; attempt < WANDBOX_MAX_ATTEMPTS; attempt++) {
+        try {
+          const res = await fetch(WANDBOX_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "User-Agent": "CodeQuest/1.0" },
+            signal: controller.signal,
+            body: JSON.stringify(makeBody(wandboxCompiler(data.language, attempt))),
+          });
+          lastHttpStatus = res.status;
+          if (!res.ok) {
+            if (isRetryableWandboxHttp(res.status) && attempt < WANDBOX_MAX_ATTEMPTS - 1) {
+              await new Promise((r) => setTimeout(r, wandboxRetryDelayMs(attempt)));
+              continue;
+            }
+            break;
+          }
+
+          const json = (await res.json()) as WandboxResponse;
+          const rawCompileError = json.compiler_error ?? "";
+          const rawProgramError = json.program_error ?? "";
+          const transient = isTransientWandboxMessage(`${rawCompileError}\n${rawProgramError}`);
+          if (transient) {
+            if (attempt < WANDBOX_MAX_ATTEMPTS - 1) {
+              await new Promise((r) => setTimeout(r, wandboxRetryDelayMs(attempt)));
+              continue;
+            }
+            return {
+              stdout: "",
+              stderr: "",
+              compileError: "Derleyici geçici olarak kullanılamıyor. Birkaç saniye sonra tekrar dene.",
+              ok: false,
+            };
+          }
+
+          const compileError = normalizeJavaPaths(rawCompileError.trim() && json.status !== "0" ? rawCompileError : "");
+          const exitOk = json.status === "0";
+          return {
+            stdout: json.program_output ?? "",
+            stderr: normalizeJavaPaths(rawProgramError),
+            compileError,
+            ok: !compileError && exitOk,
+          };
+        } catch (err) {
+          if (controller.signal.aborted || attempt === WANDBOX_MAX_ATTEMPTS - 1) throw err;
+          await new Promise((r) => setTimeout(r, wandboxRetryDelayMs(attempt)));
         }
-        json = (await res.json()) as WandboxResponse;
-        const infra = /OCI runtime error|Resource temporarily unavailable/i.test(json.compiler_error ?? "");
-        if (infra && attempt < 2) {
-          json = null;
-          await new Promise((r) => setTimeout(r, 800));
-          continue;
-        }
-        break;
       }
-      if (!json) {
-        const text = await res.text().catch(() => "");
-        console.error("[wandbox] http", res.status, text.slice(0, 300));
-        return {
-          stdout: "",
-          stderr: "",
-          compileError:
-            res.status === 429
-              ? "Derleyici şu an yoğun. Birkaç saniye sonra tekrar dene."
-              : "Uzak derleyiciye ulaşılamadı. Biraz sonra tekrar dene.",
-          ok: false,
-        };
-      }
-      const rawCompileError = json.compiler_error || "";
-      const compileError = normalizeJavaPaths(rawCompileError.trim() && json.status !== "0" ? rawCompileError : "");
-      const exitOk = json.status === "0";
+      console.error("[wandbox] retries exhausted", { status: lastHttpStatus });
       return {
-        stdout: json.program_output ?? "",
-        stderr: normalizeJavaPaths(json.program_error ?? ""),
-        compileError,
-        ok: !compileError && exitOk,
+        stdout: "",
+        stderr: "",
+        compileError:
+          lastHttpStatus === 429
+            ? "Derleyici şu an yoğun. Birkaç saniye sonra tekrar dene."
+            : "Uzak derleyiciye ulaşılamadı. Biraz sonra tekrar dene.",
+        ok: false,
       };
     } catch (err) {
       console.error("[wandbox] error", err);

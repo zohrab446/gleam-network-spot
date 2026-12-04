@@ -313,6 +313,51 @@ export type Database = {
         }
         Relationships: []
       }
+      job_applications: {
+        Row: {
+          applicant_id: string
+          cover_note: string
+          created_at: string
+          cv_path: string
+          email: string
+          full_name: string
+          id: string
+          job_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          applicant_id?: string
+          cover_note?: string
+          created_at?: string
+          cv_path: string
+          email: string
+          full_name: string
+          id?: string
+          job_id: string
+          status?: string
+        }
+        Update: {
+          applicant_id?: string
+          cover_note?: string
+          created_at?: string
+          cv_path?: string
+          email?: string
+          full_name?: string
+          id?: string
+          job_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_applications_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "job_postings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_postings: {
         Row: {
           company: string
@@ -804,6 +849,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_manage_job: { Args: { p_job: string }; Returns: boolean }
       can_view_project_cover: { Args: { p_name: string }; Returns: boolean }
       energy_claim_badge: {
         Args: { p_badge_id: string; p_user: string }

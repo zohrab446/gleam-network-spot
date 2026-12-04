@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { JobApplications } from "@/components/career/JobApply";
 import { deleteJob, listManagedJobs, saveJob } from "@/lib/jobs.functions";
 
 type JobType = "Tam zamanlı" | "Yarı zamanlı" | "Staj";
@@ -36,6 +37,7 @@ export function JobManager({ embedded = false }: { embedded?: boolean }) {
   const q = useQuery({ queryKey: ["jobs", "managed"], queryFn: () => listFn() });
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
+  const [openApps, setOpenApps] = useState<string | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: ["jobs"] });
 
   if (q.isLoading) return <Wrap embedded={embedded}><p className="p-8 text-center text-sm text-muted-foreground">Yükleniyor…</p></Wrap>;
@@ -72,9 +74,11 @@ export function JobManager({ embedded = false }: { embedded?: boolean }) {
       </form>
       <section className="card-surface min-w-0 p-5"><h2 className="text-sm">{q.data.admin ? "Tüm ilanlar" : "İlanlarım"} ({jobs.length})</h2>
         {!jobs.length && <p className="mt-4 text-xs text-muted-foreground">Henüz ilan eklenmedi.</p>}
-        <ul className="mt-3 space-y-2">{jobs.map((j) => <li key={j.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border p-3">
+        <ul className="mt-3 space-y-2">{jobs.map((j) => <li key={j.id} className="rounded-xl border border-border p-3"><div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
           <div className="min-w-0"><p className="truncate text-xs font-bold">{j.title}</p><p className="truncate text-[10px] text-muted-foreground">{j.company} · {j.type} · {j.status === "open" ? "Yayında" : "Kapalı"}</p><p className="truncate text-[10px] text-muted-foreground">{j.requirements.map((r) => `${r.technology} (${LEVEL[r.required]})`).join(", ")}</p></div>
-          <div className="flex shrink-0 gap-1">{j.status === "open" && <Button asChild size="sm" variant="ghost"><Link to="/is-ilanlari/$jobId" params={{ jobId: j.id }}>Gör</Link></Button>}<Button size="icon" variant="ghost" aria-label="Düzenle" onClick={() => setForm({ id: j.id, company: j.company, title: j.title, location: j.location, job_type: j.type as JobType, description: j.description, requirements: j.requirements.map((r) => `${r.technology}:${r.required}`).join(", "), status: j.status as "open" | "closed" })}><Pencil /></Button><Button size="icon" variant="ghost" aria-label="Sil" onClick={() => remove(j.id)}><Trash2 /></Button></div>
+          <div className="flex shrink-0 gap-1">{j.status === "open" && <Button asChild size="sm" variant="ghost"><Link to="/is-ilanlari/$jobId" params={{ jobId: j.id }}>Gör</Link></Button>}<Button size="icon" variant="ghost" aria-label="Düzenle" onClick={() => setForm({ id: j.id, company: j.company, title: j.title, location: j.location, job_type: j.type as JobType, description: j.description, requirements: j.requirements.map((r) => `${r.technology}:${r.required}`).join(", "), status: j.status as "open" | "closed" })}><Pencil /></Button><Button size="icon" variant="ghost" aria-label="Sil" onClick={() => remove(j.id)}><Trash2 /></Button></div></div>
+          <Button size="sm" variant="link" className="px-0" onClick={() => setOpenApps(openApps === j.id ? null : j.id)}>{openApps === j.id ? "Başvuruları gizle" : "Başvuruları gör"}</Button>
+          {openApps === j.id && <JobApplications jobId={j.id} />}
         </li>)}</ul>
       </section>
     </div>

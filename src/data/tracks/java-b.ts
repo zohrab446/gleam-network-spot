@@ -134,7 +134,7 @@ export const JAVA_B: Lesson[] = [
     ],
     checks: [
       { type: "output", value: "Book: Java 101", label: "toString çıktısı doğru" },
-      { type: "regex", value: "@Override[\\s\\S]*toString", label: "toString override edilmiş" },
+      { type: "regex", value: "String\\s+toString\\s*\\(\\s*\\)", label: "toString override edilmiş" },
     ],
   },
   {

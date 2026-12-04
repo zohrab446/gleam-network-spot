@@ -19,6 +19,7 @@ import { Route as AuthenticatedAdaylarRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated.admin'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated.dashboard'
 import { Route as AuthenticatedDavetlerRouteImport } from './routes/_authenticated.davetler'
+import { Route as AuthenticatedIlanYonetimiRouteImport } from './routes/_authenticated.ilan-yonetimi'
 import { Route as AuthenticatedIsIlanlariRouteImport } from './routes/_authenticated.is-ilanlari'
 import { Route as AuthenticatedKariyerRouteImport } from './routes/_authenticated.kariyer'
 import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated.leaderboard'
@@ -91,6 +92,12 @@ const AuthenticatedDavetlerRoute = AuthenticatedDavetlerRouteImport.update({
   path: '/davetler',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedIlanYonetimiRoute =
+  AuthenticatedIlanYonetimiRouteImport.update({
+    id: '/ilan-yonetimi',
+    path: '/ilan-yonetimi',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedIsIlanlariRoute = AuthenticatedIsIlanlariRouteImport.update({
   id: '/is-ilanlari',
   path: '/is-ilanlari',
@@ -219,6 +226,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/davetler': typeof AuthenticatedDavetlerRoute
+  '/ilan-yonetimi': typeof AuthenticatedIlanYonetimiRoute
   '/is-ilanlari': typeof AuthenticatedIsIlanlariRoute
   '/kariyer': typeof AuthenticatedKariyerRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
@@ -252,6 +260,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/davetler': typeof AuthenticatedDavetlerRoute
+  '/ilan-yonetimi': typeof AuthenticatedIlanYonetimiRoute
   '/is-ilanlari': typeof AuthenticatedIsIlanlariRoute
   '/kariyer': typeof AuthenticatedKariyerRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
@@ -287,6 +296,7 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/davetler': typeof AuthenticatedDavetlerRoute
+  '/_authenticated/ilan-yonetimi': typeof AuthenticatedIlanYonetimiRoute
   '/_authenticated/is-ilanlari': typeof AuthenticatedIsIlanlariRoute
   '/_authenticated/kariyer': typeof AuthenticatedKariyerRoute
   '/_authenticated/leaderboard': typeof AuthenticatedLeaderboardRoute
@@ -322,6 +332,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/dashboard'
     | '/davetler'
+    | '/ilan-yonetimi'
     | '/is-ilanlari'
     | '/kariyer'
     | '/leaderboard'
@@ -355,6 +366,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/dashboard'
     | '/davetler'
+    | '/ilan-yonetimi'
     | '/is-ilanlari'
     | '/kariyer'
     | '/leaderboard'
@@ -389,6 +401,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/dashboard'
     | '/_authenticated/davetler'
+    | '/_authenticated/ilan-yonetimi'
     | '/_authenticated/is-ilanlari'
     | '/_authenticated/kariyer'
     | '/_authenticated/leaderboard'
@@ -494,6 +507,13 @@ declare module '@tanstack/react-router' {
       path: '/davetler'
       fullPath: '/davetler'
       preLoaderRoute: typeof AuthenticatedDavetlerRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/ilan-yonetimi': {
+      id: '/_authenticated/ilan-yonetimi'
+      path: '/ilan-yonetimi'
+      fullPath: '/ilan-yonetimi'
+      preLoaderRoute: typeof AuthenticatedIlanYonetimiRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/is-ilanlari': {
@@ -658,6 +678,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDavetlerRoute: typeof AuthenticatedDavetlerRoute
+  AuthenticatedIlanYonetimiRoute: typeof AuthenticatedIlanYonetimiRoute
   AuthenticatedIsIlanlariRoute: typeof AuthenticatedIsIlanlariRoute
   AuthenticatedKariyerRoute: typeof AuthenticatedKariyerRoute
   AuthenticatedLeaderboardRoute: typeof AuthenticatedLeaderboardRoute
@@ -685,6 +706,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDavetlerRoute: AuthenticatedDavetlerRoute,
+  AuthenticatedIlanYonetimiRoute: AuthenticatedIlanYonetimiRoute,
   AuthenticatedIsIlanlariRoute: AuthenticatedIsIlanlariRoute,
   AuthenticatedKariyerRoute: AuthenticatedKariyerRoute,
   AuthenticatedLeaderboardRoute: AuthenticatedLeaderboardRoute,

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ShieldCheck, Trash2, Trophy } from "lucide-react";
@@ -53,7 +53,7 @@ function AdminPage() {
   }
 
   return <AppShell dashboard><div className="space-y-5">
-    <section className="cq-dashboard-hero cq-hero"><div className="relative z-10"><span className="rounded-full bg-hero-foreground/20 px-3 py-1 text-[10px] font-bold">Admin Paneli</span><h1 className="mt-3 text-3xl font-extrabold">Yarışma Yönetimi</h1><p className="mt-2 text-xs text-hero-foreground/85">Yarışmalar sayfasında yalnızca buradan eklediklerin görünür.</p></div></section>
+    <section className="cq-dashboard-hero cq-hero"><div className="relative z-10"><span className="rounded-full bg-hero-foreground/20 px-3 py-1 text-[10px] font-bold">Admin Paneli</span><h1 className="mt-3 text-3xl font-extrabold">Yarışma Yönetimi</h1><p className="mt-2 text-xs text-hero-foreground/85">Yarışmalar sayfasında yalnızca buradan eklediklerin görünür.</p><Link to="/ilan-yonetimi" className="mt-3 inline-block rounded-full bg-hero-foreground/20 px-3 py-1 text-xs font-bold">İş ilanlarını yönet →</Link></div></section>
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
       <form onSubmit={submit} className="card-surface space-y-3 p-5"><h2 className="flex items-center gap-2 text-sm"><Trophy className="size-4 text-coin" />Yeni Yarışma</h2>
         <div><Label htmlFor="c-title">Başlık</Label><Input id="c-title" required minLength={3} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>

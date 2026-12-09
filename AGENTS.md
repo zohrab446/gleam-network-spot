@@ -24,3 +24,4 @@
 - Site-wide English uses useT for new code; legacy hardcoded Turkish UI is translated client-side by src/lib/page-translator.ts from src/lib/en-dict.ts (mark user content data-no-translate). Why: whole-site EN without rewriting every page.
 - Job postings live in public.job_postings; sirket accounts manage only their own rows, admins all (RLS + server has_role). Why: real listings managed by their owners.
 - Job applications are real: PDF CVs in private job-cvs bucket (<uid>/<uuid>.pdf), public.job_applications readable by applicant and job owner/admin via can_manage_job; managers may update status only. Why: CVs are personal data.
+- Community post reads require the caller's persisted profile; comment reads inherit their parent post's row-level visibility. Why: preserve member sharing without unconditional read policies.

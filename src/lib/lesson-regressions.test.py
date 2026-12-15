@@ -18,20 +18,21 @@ class LessonRegressionTests(unittest.TestCase):
         cls.browser.close()
         cls.playwright.stop()
 
-    def grade(self, level, files, remote_result=None):
+    def grade(self, level, files, remote_result=None, language="tr"):
         return self.page.evaluate(
-            """async ({ level, files, remoteResult }) => {
+            """async ({ level, files, remoteResult, language }) => {
               const { getLesson } = await import('/src/data/lessons.ts');
+              const { localizeLesson } = await import('/src/data/i18n/index.ts');
               const { gradeSubmission } = await import('/src/lib/runner.ts');
               const runner = remoteResult ? { remote: async () => remoteResult } : {};
-              const result = await gradeSubmission(getLesson(level), files, runner);
+              const result = await gradeSubmission(localizeLesson(getLesson(level), language), files, runner);
               return {
                 id: getLesson(level).id,
                 passed: result.passed,
                 checks: result.results.map((item) => ({ label: item.label, passed: item.passed })),
               };
             }""",
-            {"level": level, "files": files, "remoteResult": remote_result},
+            {"level": level, "files": files, "remoteResult": remote_result, "language": language},
         )
 
     def web_files(self, level, editable_name, content):
@@ -45,6 +46,16 @@ class LessonRegressionTests(unittest.TestCase):
         )
         files[editable_name] = content
         return files
+
+    def test_js_75_accepts_isim_template_and_rejects_wrong_output(self):
+        source = 'let isim = "Zeynep"; let age = 16; console.log(`Merhaba ${isim}, ${age} yaşındasın.`);'
+        for language in ("tr", "en"):
+            with self.subTest(language=language):
+                correct = self.grade(75, self.web_files(75, "script.js", source), language=language)
+                self.assertEqual(correct["id"], "js-75")
+                self.assertTrue(correct["passed"], correct)
+                wrong = self.grade(75, self.web_files(75, "script.js", source.replace('"Zeynep"', '"Ali"')), language=language)
+                self.assertFalse(wrong["passed"], wrong)
 
     def test_css_32_accepts_exact_and_equivalent_borders_but_rejects_wrong_color(self):
         valid_css = [

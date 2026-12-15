@@ -78,17 +78,17 @@ export const JS_A_EN: TrackTranslations = {
     description: "Embed variables inside text using backticks.",
     explanation:
       "Strings written with backticks (\\`) are called template literals. You can embed variables inside the text using \\${variable}.\nThis is more readable than concatenating strings with (+).",
-    example: "let name = \"Ayşe\";\nlet age = 14;\nconsole.log(`Hello ${name}, you are ${age} years old.`);",
+    example: "let isim = \"Ayşe\";\nlet age = 14;\nconsole.log(`Hello ${isim}, you are ${age} years old.`);",
     hints: [
-      "Declare the name and age variables.",
-      "Use \\${name} and \\${age} inside a backtick string.",
-      "let name = \"Zeynep\"; let age = 16; console.log(`Merhaba ${name}, ${age} yaşındasın.`);",
+      "Declare the isim and age variables.",
+      "Use \\${isim} and \\${age} inside a backtick string.",
+      "let isim = \"Zeynep\"; let age = 16; console.log(`Merhaba ${isim}, ${age} yaşındasın.`);",
     ],
-    challenge: "Declare name=\"Zeynep\", age=16; print the output \"Merhaba Zeynep, 16 yaşındasın.\" using a template literal.",
-    checks: ["\\${name} used inside a template literal", "Output is correct"],
+    challenge: "Declare isim=\"Zeynep\", age=16; print the output \"Merhaba Zeynep, 16 yaşındasın.\" using a template literal.",
+    checks: ["\\${isim} used inside a template literal", "Output is correct"],
     files: {
       "index.html": `<!DOCTYPE html>\n<html lang="tr">\n  <head>\n    <meta charset="UTF-8" />\n    <link rel="stylesheet" href="style.css" />\n  </head>\n  <body>\n    <h1>Introduction</h1>\n\n    <script src="script.js"></script>\n  </body>\n</html>`,
-      "script.js": `// TODO: declare name, age and print with a template literal`,
+      "script.js": `// TODO: declare isim, age and print with a template literal`,
     },
   },
   "js-76": {

@@ -118,20 +118,20 @@ export const JS_A: Lesson[] = [
     description: "Backtick ile metin içine değişken göm.",
     explanation:
       "Backtick (\\`) ile yazılan stringlere template literal denir. İçine \\${degisken} yazarak değişkenleri metnin içine gömebilirsin.\nBu, string birleştirmekten (+) daha okunaklıdır.",
-    example: "let name = \"Ayşe\";\nlet age = 14;\nconsole.log(`Merhaba ${name}, ${age} yaşındasın.`);",
+    example: "let isim = \"Ayşe\";\nlet age = 14;\nconsole.log(`Merhaba ${isim}, ${age} yaşındasın.`);",
     hints: [
-      "name ve age değişkenlerini tanımla.",
-      "Backtick içinde \\${name} ve \\${age} kullan.",
-      "let name = \"Zeynep\"; let age = 16; console.log(`Merhaba ${name}, ${age} yaşındasın.`);",
+      "isim ve age değişkenlerini tanımla.",
+      "Backtick içinde \\${isim} ve \\${age} kullan.",
+      "let isim = \"Zeynep\"; let age = 16; console.log(`Merhaba ${isim}, ${age} yaşındasın.`);",
     ],
-    challenge: "name=\"Zeynep\", age=16 tanımla; \"Merhaba Zeynep, 16 yaşındasın.\" çıktısını template literal ile yazdır.",
+    challenge: "isim=\"Zeynep\", age=16 tanımla; \"Merhaba Zeynep, 16 yaşındasın.\" çıktısını template literal ile yazdır.",
     files: [
       { name: "index.html", readonly: true, content: HTML_BASE(`    <h1>Tanışma</h1>`) },
       { name: "style.css", readonly: true, content: STYLE_CSS },
-      { name: "script.js", content: `// TODO: name, age tanımla ve template literal ile yazdır` },
+      { name: "script.js", content: `// TODO: isim, age tanımla ve template literal ile yazdır` },
     ],
     checks: [
-      { type: "regex", value: "\\$\\{\\s*name\\s*\\}", label: "Template literal içinde \\${name} kullanıldı" },
+      { type: "regex", value: "\\$\\{\\s*isim\\s*\\}", label: "Template literal içinde \\${isim} kullanıldı" },
       { type: "output", value: "Merhaba Zeynep, 16 yaşındasın.", label: "Çıktı doğru" },
     ],
   },

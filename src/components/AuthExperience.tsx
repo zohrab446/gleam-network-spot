@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { portalDestination, type AuthPortal } from "@/lib/auth-portals";
 import { ArrowRight, Eye, EyeOff, Mail, LockKeyhole, ShieldCheck, BookOpen, Star } from "lucide-react";
 import { QuestNavigation } from "@/components/QuestNavigation";
 import { AuthStory } from "@/components/AuthStory";
@@ -17,7 +19,7 @@ import { useThemeSync } from "@/components/AppShell";
 import { useT } from "@/lib/i18n";
 import { verifyAuthAction } from "@/lib/auth-verification.functions";
 
-export function AuthPage() {
+export function AuthPage({ portal = "student" }: { portal?: AuthPortal }) {
   useThemeSync();
   const t = useT();
   const navigate = useNavigate();
@@ -33,6 +35,17 @@ export function AuthPage() {
   const recordFailure = useServerFn(recordLoginFailure);
   const clearAttempts = useServerFn(clearLoginAttempts);
   const verifyAuth = useServerFn(verifyAuthAction);
+  const rolesQuery = useQuery({
+    queryKey: ["login-roles", session?.user.id],
+    enabled: Boolean(session) && portal !== "student",
+    queryFn: async () => {
+      if (!session) return [];
+      const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id);
+      if (error) throw error;
+      return (data ?? []).map((row) => row.role);
+    },
+  });
+  const destination = portalDestination(portal, rolesQuery.data ?? []);
 
   function lockMessage(seconds: number) {
     const minutes = Math.max(1, Math.ceil(seconds / 60));
@@ -43,22 +56,21 @@ export function AuthPage() {
   }
 
   useEffect(() => {
-    if (!loading && session) navigate({ to: "/dashboard", replace: true });
-  }, [loading, session, navigate]);
+    if (!loading && session && destination) navigate({ to: destination, replace: true });
+  }, [loading, session, navigate, destination]);
 
   async function withGoogle() {
     setBusy(true);
     try {
       await verifyAuth();
       const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
+        redirect_uri: `${window.location.origin}/auth?portal=${portal}`,
       });
       if (result.error) {
         toast.error(t("Google ile giriş yapılamadı. Tekrar dener misin?", "Couldn't sign in with Google. Want to try again?"));
         return;
       }
       if (result.redirected) return;
-      navigate({ to: "/dashboard", replace: true });
     } catch {
       toast.error(t("Google ile giriş şu an çalışmıyor.", "Signing in with Google isn't working right now."));
     } finally {
@@ -83,7 +95,6 @@ export function AuthPage() {
           toast.success(t("Hesabın oluşturuldu! Girişi tamamlamak için e-postandaki bağlantıya tıkla.", "Your account was created! Click the link in your email to complete sign-in."));
           return;
         }
-        navigate({ to: "/dashboard", replace: true });
         return;
       }
 
@@ -111,7 +122,6 @@ export function AuthPage() {
       }
 
       void clearAttempts({ data: { email } }).catch(() => undefined);
-      navigate({ to: "/dashboard", replace: true });
     } catch (error) {
       const message = error instanceof Error ? error.message : t("Bir şeyler ters gitti.", "Something went wrong.");
       toast.error(
@@ -129,7 +139,12 @@ export function AuthPage() {
         <AuthStory />
         <section className="card-surface flex flex-col justify-center rounded-3xl px-6 py-9 sm:px-9">
           <Brand />
-          <h2 className="mt-7 text-3xl font-extrabold">{mode === "signin" ? "Tekrar hoş geldin! 👋" : "Aramıza hoş geldin! 🚀"}</h2>
+          <nav aria-label={t("Giriş türü", "Login type")} className="mt-6 grid grid-cols-3 gap-2">
+            {([{ id: "student", tr: "Öğrenci Girişi", en: "Student Login" }, { id: "instructor", tr: "Eğitmen Girişi", en: "Instructor Login" }, { id: "hr", tr: "İK Girişi", en: "HR Login" }] as const).map((item) => <Button key={item.id} asChild variant={portal === item.id ? "default" : "outline"} className="h-auto whitespace-normal px-2 py-3 text-xs"><Link to="/auth" search={{ portal: item.id }} aria-current={portal === item.id ? "page" : undefined}>{t(item.tr, item.en)}</Link></Button>)}
+          </nav>
+          <h2 className="mt-7 text-3xl font-extrabold">{portal === "instructor" ? t("Eğitmen Girişi", "Instructor Login") : portal === "hr" ? t("İK Girişi", "HR Login") : mode === "signin" ? "Tekrar hoş geldin! 👋" : "Aramıza hoş geldin! 🚀"}</h2>
+          {portal !== "student" && <p className="mt-3 rounded-xl bg-primary-soft p-3 text-xs leading-5 text-primary">{portal === "instructor" ? t("Mevcut hesabınla giriş yap. Eğitim paneline erişim için eğitmen veya admin yetkisi gerekir.", "Sign in with your existing account. The course panel requires instructor or admin access.") : t("Mevcut hesabınla giriş yap. İlan ve CV başvurularını yönetmek için şirket veya admin yetkisi gerekir.", "Sign in with your existing account. Managing jobs and CV applications requires company or admin access.")}</p>}
+          {session && portal !== "student" && !destination && <div role="status" className="mt-3 rounded-xl border border-border p-4 text-sm"><p>{rolesQuery.isPending ? t("Yetkin kontrol ediliyor…", "Checking your access…") : rolesQuery.isError ? t("Yetki kontrolü yapılamadı. Tekrar dene.", "Could not check access. Try again.") : t("Hesabının bu alana erişim yetkisi yok. Admin onayı gerekiyor.", "Your account does not have access to this workspace. Admin approval is required.")}</p>{rolesQuery.isError && <Button variant="link" onClick={() => void rolesQuery.refetch()}>{t("Tekrar dene", "Try again")}</Button>}<Button asChild variant="link"><Link to="/dashboard">{t("Ana panele git", "Go to dashboard")}</Link></Button></div>}
           <p className="mt-3 text-sm leading-6 text-muted-foreground">{mode === "signin" ? "Hesabına giriş yaparak öğrenmeye, üretmeye ve gelişmeye devam et." : "Hesabını oluştur, kodlama yolculuğuna bugün başla."}</p>
           <form className="mt-7 space-y-5" onSubmit={withEmail}>
             <div className="space-y-2"><Label htmlFor="email">E-posta</Label><div className="relative"><Mail className="absolute left-3 top-3 size-4 text-muted-foreground" /><Input id="email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="ornek@email.com" className="h-11 rounded-xl pl-10" /></div></div>

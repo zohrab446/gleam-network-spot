@@ -294,6 +294,203 @@ export type Database = {
         }
         Relationships: []
       }
+      course_enrollments: {
+        Row: {
+          course_id: string
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_enrollments_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_enrollments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_lesson_progress: {
+        Row: {
+          completed_at: string
+          lesson_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string
+          lesson_id: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string
+          lesson_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_lesson_progress_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "course_lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_lesson_progress_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_lessons: {
+        Row: {
+          created_at: string
+          description: string
+          duration_seconds: number
+          id: string
+          position: number
+          section_id: string
+          title: string
+          video_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          duration_seconds: number
+          id?: string
+          position?: number
+          section_id: string
+          title: string
+          video_path: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          duration_seconds?: number
+          id?: string
+          position?: number
+          section_id?: string
+          title?: string
+          video_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_lessons_section_id_fkey"
+            columns: ["section_id"]
+            isOneToOne: false
+            referencedRelation: "course_sections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_sections: {
+        Row: {
+          course_id: string
+          created_at: string
+          id: string
+          position: number
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_id: string
+          created_at?: string
+          id?: string
+          position?: number
+          title: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          id?: string
+          position?: number
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_sections_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      courses: {
+        Row: {
+          accent: string
+          access: string
+          category: string
+          created_at: string
+          description: string
+          id: string
+          instructor_name: string
+          level: string
+          owner_id: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          accent?: string
+          access?: string
+          category: string
+          created_at?: string
+          description?: string
+          id?: string
+          instructor_name: string
+          level?: string
+          owner_id: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          accent?: string
+          access?: string
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          instructor_name?: string
+          level?: string
+          owner_id?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "courses_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       energy_transactions: {
         Row: {
           after_energy: number
@@ -967,6 +1164,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_manage_course: { Args: { p_course: string }; Returns: boolean }
       can_manage_job: { Args: { p_job: string }; Returns: boolean }
       can_view_project_cover: { Args: { p_name: string }; Returns: boolean }
       energy_claim_badge: {
@@ -1341,7 +1539,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "ogrenci" | "sirket" | "admin"
+      app_role: "ogrenci" | "sirket" | "admin" | "egitmen"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1469,7 +1667,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["ogrenci", "sirket", "admin"],
+      app_role: ["ogrenci", "sirket", "admin", "egitmen"],
     },
   },
 } as const

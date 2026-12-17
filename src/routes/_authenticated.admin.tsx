@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ShieldCheck, Trash2, Trophy } from "lucide-react";
+import { BookOpen, ShieldCheck, Trash2, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { JobManager } from "@/components/JobManager";
@@ -75,6 +75,7 @@ function AdminPage() {
         {!comps.data?.length && !comps.isLoading && <p className="py-6 text-center text-xs text-muted-foreground">Henüz yarışma eklenmedi.</p>}
       </section>
     </div>
+  <section className="card-surface flex flex-wrap items-center justify-between gap-3 p-5"><div><h2 className="flex items-center gap-2 text-sm"><BookOpen className="size-4 text-primary" />Eğitim ve Eğitmen Yönetimi</h2><p className="mt-1 text-xs text-muted-foreground">Eğitmen onaylarını, kursları, bölümleri ve MP4 video derslerini yönet.</p></div><Button asChild><Link to="/egitim-yonetimi">Eğitimleri Yönet</Link></Button></section>
   <JobManager embedded />
   </div></AppShell>;
 }

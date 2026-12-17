@@ -1,3 +1,10 @@
+# Eğitim yayınlama
+- [x] Add approved-instructor and admin course management, private MP4 uploads, a real course catalog and video player, and owner-only learner progress; verify draft creation, publishing, playback, access denial, cleanup and phone layouts.
+- [ ] Verify a successful learner completion on the live domain — requires publishing and a human Turnstile challenge.
+
+# Canlı açılış
+- [x] Reproduce the signed-in dashboard failure on the published site and verify the current source fixes the hook-order crash; live deployment awaits publish approval.
+
 # Functional content audit
 - [x] Pro: replace illustrative plan, interview, project and CV panels with real account data and working tools.
 - [x] Exams: remove sample results/statistics; persist server-scored attempts and real project submissions.

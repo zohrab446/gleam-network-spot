@@ -19,9 +19,11 @@ import { Route as AuthenticatedAdaylarRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated.admin'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated.dashboard'
 import { Route as AuthenticatedDavetlerRouteImport } from './routes/_authenticated.davetler'
+import { Route as AuthenticatedEgitimYonetimiRouteImport } from './routes/_authenticated.egitim-yonetimi'
 import { Route as AuthenticatedIlanYonetimiRouteImport } from './routes/_authenticated.ilan-yonetimi'
 import { Route as AuthenticatedIsIlanlariRouteImport } from './routes/_authenticated.is-ilanlari'
 import { Route as AuthenticatedKariyerRouteImport } from './routes/_authenticated.kariyer'
+import { Route as AuthenticatedKurslarRouteImport } from './routes/_authenticated.kurslar'
 import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated.leaderboard'
 import { Route as AuthenticatedOgrenRouteImport } from './routes/_authenticated.ogren'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated.onboarding'
@@ -36,6 +38,8 @@ import { Route as AuthenticatedToplulukRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedYarismalarRouteImport } from './routes/_authenticated.yarismalar'
 import { Route as ApiTestEndpointRouteImport } from './routes/api/test-endpoint'
 import { Route as AuthenticatedIsIlanlariJobIdRouteImport } from './routes/_authenticated.is-ilanlari_.$jobId'
+import { Route as AuthenticatedKurslarIndexRouteImport } from './routes/_authenticated.kurslar.index'
+import { Route as AuthenticatedKurslarCourseIdRouteImport } from './routes/_authenticated.kurslar.$courseId'
 import { Route as AuthenticatedLessonLevelRouteImport } from './routes/_authenticated.lesson.$level'
 import { Route as AuthenticatedPaymentFailedRouteImport } from './routes/_authenticated.payment.failed'
 import { Route as AuthenticatedPaymentSuccessRouteImport } from './routes/_authenticated.payment.success'
@@ -92,6 +96,12 @@ const AuthenticatedDavetlerRoute = AuthenticatedDavetlerRouteImport.update({
   path: '/davetler',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedEgitimYonetimiRoute =
+  AuthenticatedEgitimYonetimiRouteImport.update({
+    id: '/egitim-yonetimi',
+    path: '/egitim-yonetimi',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedIlanYonetimiRoute =
   AuthenticatedIlanYonetimiRouteImport.update({
     id: '/ilan-yonetimi',
@@ -106,6 +116,11 @@ const AuthenticatedIsIlanlariRoute = AuthenticatedIsIlanlariRouteImport.update({
 const AuthenticatedKariyerRoute = AuthenticatedKariyerRouteImport.update({
   id: '/kariyer',
   path: '/kariyer',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedKurslarRoute = AuthenticatedKurslarRouteImport.update({
+  id: '/kurslar',
+  path: '/kurslar',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedLeaderboardRoute =
@@ -181,6 +196,18 @@ const AuthenticatedIsIlanlariJobIdRoute =
     path: '/is-ilanlari/$jobId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedKurslarIndexRoute =
+  AuthenticatedKurslarIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedKurslarRoute,
+  } as any)
+const AuthenticatedKurslarCourseIdRoute =
+  AuthenticatedKurslarCourseIdRouteImport.update({
+    id: '/$courseId',
+    path: '/$courseId',
+    getParentRoute: () => AuthenticatedKurslarRoute,
+  } as any)
 const AuthenticatedLessonLevelRoute =
   AuthenticatedLessonLevelRouteImport.update({
     id: '/lesson/$level',
@@ -226,9 +253,11 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/davetler': typeof AuthenticatedDavetlerRoute
+  '/egitim-yonetimi': typeof AuthenticatedEgitimYonetimiRoute
   '/ilan-yonetimi': typeof AuthenticatedIlanYonetimiRoute
   '/is-ilanlari': typeof AuthenticatedIsIlanlariRoute
   '/kariyer': typeof AuthenticatedKariyerRoute
+  '/kurslar': typeof AuthenticatedKurslarRouteWithChildren
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/ogren': typeof AuthenticatedOgrenRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
@@ -243,11 +272,13 @@ export interface FileRoutesByFullPath {
   '/yarismalar': typeof AuthenticatedYarismalarRoute
   '/api/test-endpoint': typeof ApiTestEndpointRoute
   '/is-ilanlari/$jobId': typeof AuthenticatedIsIlanlariJobIdRoute
+  '/kurslar/$courseId': typeof AuthenticatedKurslarCourseIdRoute
   '/lesson/$level': typeof AuthenticatedLessonLevelRoute
   '/payment/failed': typeof AuthenticatedPaymentFailedRoute
   '/payment/success': typeof AuthenticatedPaymentSuccessRoute
   '/topluluk/$postId': typeof AuthenticatedToplulukPostIdRoute
   '/u/$username': typeof AuthenticatedUUsernameRoute
+  '/kurslar/': typeof AuthenticatedKurslarIndexRoute
   '/api/public/paytr/callback': typeof ApiPublicPaytrCallbackRoute
 }
 export interface FileRoutesByTo {
@@ -260,6 +291,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/davetler': typeof AuthenticatedDavetlerRoute
+  '/egitim-yonetimi': typeof AuthenticatedEgitimYonetimiRoute
   '/ilan-yonetimi': typeof AuthenticatedIlanYonetimiRoute
   '/is-ilanlari': typeof AuthenticatedIsIlanlariRoute
   '/kariyer': typeof AuthenticatedKariyerRoute
@@ -277,11 +309,13 @@ export interface FileRoutesByTo {
   '/yarismalar': typeof AuthenticatedYarismalarRoute
   '/api/test-endpoint': typeof ApiTestEndpointRoute
   '/is-ilanlari/$jobId': typeof AuthenticatedIsIlanlariJobIdRoute
+  '/kurslar/$courseId': typeof AuthenticatedKurslarCourseIdRoute
   '/lesson/$level': typeof AuthenticatedLessonLevelRoute
   '/payment/failed': typeof AuthenticatedPaymentFailedRoute
   '/payment/success': typeof AuthenticatedPaymentSuccessRoute
   '/topluluk/$postId': typeof AuthenticatedToplulukPostIdRoute
   '/u/$username': typeof AuthenticatedUUsernameRoute
+  '/kurslar': typeof AuthenticatedKurslarIndexRoute
   '/api/public/paytr/callback': typeof ApiPublicPaytrCallbackRoute
 }
 export interface FileRoutesById {
@@ -296,9 +330,11 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/davetler': typeof AuthenticatedDavetlerRoute
+  '/_authenticated/egitim-yonetimi': typeof AuthenticatedEgitimYonetimiRoute
   '/_authenticated/ilan-yonetimi': typeof AuthenticatedIlanYonetimiRoute
   '/_authenticated/is-ilanlari': typeof AuthenticatedIsIlanlariRoute
   '/_authenticated/kariyer': typeof AuthenticatedKariyerRoute
+  '/_authenticated/kurslar': typeof AuthenticatedKurslarRouteWithChildren
   '/_authenticated/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/_authenticated/ogren': typeof AuthenticatedOgrenRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
@@ -313,11 +349,13 @@ export interface FileRoutesById {
   '/_authenticated/yarismalar': typeof AuthenticatedYarismalarRoute
   '/api/test-endpoint': typeof ApiTestEndpointRoute
   '/_authenticated/is-ilanlari_/$jobId': typeof AuthenticatedIsIlanlariJobIdRoute
+  '/_authenticated/kurslar/$courseId': typeof AuthenticatedKurslarCourseIdRoute
   '/_authenticated/lesson/$level': typeof AuthenticatedLessonLevelRoute
   '/_authenticated/payment/failed': typeof AuthenticatedPaymentFailedRoute
   '/_authenticated/payment/success': typeof AuthenticatedPaymentSuccessRoute
   '/_authenticated/topluluk_/$postId': typeof AuthenticatedToplulukPostIdRoute
   '/_authenticated/u/$username': typeof AuthenticatedUUsernameRoute
+  '/_authenticated/kurslar/': typeof AuthenticatedKurslarIndexRoute
   '/api/public/paytr/callback': typeof ApiPublicPaytrCallbackRoute
 }
 export interface FileRouteTypes {
@@ -332,9 +370,11 @@ export interface FileRouteTypes {
     | '/admin'
     | '/dashboard'
     | '/davetler'
+    | '/egitim-yonetimi'
     | '/ilan-yonetimi'
     | '/is-ilanlari'
     | '/kariyer'
+    | '/kurslar'
     | '/leaderboard'
     | '/ogren'
     | '/onboarding'
@@ -349,11 +389,13 @@ export interface FileRouteTypes {
     | '/yarismalar'
     | '/api/test-endpoint'
     | '/is-ilanlari/$jobId'
+    | '/kurslar/$courseId'
     | '/lesson/$level'
     | '/payment/failed'
     | '/payment/success'
     | '/topluluk/$postId'
     | '/u/$username'
+    | '/kurslar/'
     | '/api/public/paytr/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -366,6 +408,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/dashboard'
     | '/davetler'
+    | '/egitim-yonetimi'
     | '/ilan-yonetimi'
     | '/is-ilanlari'
     | '/kariyer'
@@ -383,11 +426,13 @@ export interface FileRouteTypes {
     | '/yarismalar'
     | '/api/test-endpoint'
     | '/is-ilanlari/$jobId'
+    | '/kurslar/$courseId'
     | '/lesson/$level'
     | '/payment/failed'
     | '/payment/success'
     | '/topluluk/$postId'
     | '/u/$username'
+    | '/kurslar'
     | '/api/public/paytr/callback'
   id:
     | '__root__'
@@ -401,9 +446,11 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/dashboard'
     | '/_authenticated/davetler'
+    | '/_authenticated/egitim-yonetimi'
     | '/_authenticated/ilan-yonetimi'
     | '/_authenticated/is-ilanlari'
     | '/_authenticated/kariyer'
+    | '/_authenticated/kurslar'
     | '/_authenticated/leaderboard'
     | '/_authenticated/ogren'
     | '/_authenticated/onboarding'
@@ -418,11 +465,13 @@ export interface FileRouteTypes {
     | '/_authenticated/yarismalar'
     | '/api/test-endpoint'
     | '/_authenticated/is-ilanlari_/$jobId'
+    | '/_authenticated/kurslar/$courseId'
     | '/_authenticated/lesson/$level'
     | '/_authenticated/payment/failed'
     | '/_authenticated/payment/success'
     | '/_authenticated/topluluk_/$postId'
     | '/_authenticated/u/$username'
+    | '/_authenticated/kurslar/'
     | '/api/public/paytr/callback'
   fileRoutesById: FileRoutesById
 }
@@ -509,6 +558,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDavetlerRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/egitim-yonetimi': {
+      id: '/_authenticated/egitim-yonetimi'
+      path: '/egitim-yonetimi'
+      fullPath: '/egitim-yonetimi'
+      preLoaderRoute: typeof AuthenticatedEgitimYonetimiRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/ilan-yonetimi': {
       id: '/_authenticated/ilan-yonetimi'
       path: '/ilan-yonetimi'
@@ -528,6 +584,13 @@ declare module '@tanstack/react-router' {
       path: '/kariyer'
       fullPath: '/kariyer'
       preLoaderRoute: typeof AuthenticatedKariyerRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/kurslar': {
+      id: '/_authenticated/kurslar'
+      path: '/kurslar'
+      fullPath: '/kurslar'
+      preLoaderRoute: typeof AuthenticatedKurslarRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/leaderboard': {
@@ -628,6 +691,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIsIlanlariJobIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/kurslar/': {
+      id: '/_authenticated/kurslar/'
+      path: '/'
+      fullPath: '/kurslar/'
+      preLoaderRoute: typeof AuthenticatedKurslarIndexRouteImport
+      parentRoute: typeof AuthenticatedKurslarRoute
+    }
+    '/_authenticated/kurslar/$courseId': {
+      id: '/_authenticated/kurslar/$courseId'
+      path: '/$courseId'
+      fullPath: '/kurslar/$courseId'
+      preLoaderRoute: typeof AuthenticatedKurslarCourseIdRouteImport
+      parentRoute: typeof AuthenticatedKurslarRoute
+    }
     '/_authenticated/lesson/$level': {
       id: '/_authenticated/lesson/$level'
       path: '/lesson/$level'
@@ -673,14 +750,29 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedKurslarRouteChildren {
+  AuthenticatedKurslarCourseIdRoute: typeof AuthenticatedKurslarCourseIdRoute
+  AuthenticatedKurslarIndexRoute: typeof AuthenticatedKurslarIndexRoute
+}
+
+const AuthenticatedKurslarRouteChildren: AuthenticatedKurslarRouteChildren = {
+  AuthenticatedKurslarCourseIdRoute: AuthenticatedKurslarCourseIdRoute,
+  AuthenticatedKurslarIndexRoute: AuthenticatedKurslarIndexRoute,
+}
+
+const AuthenticatedKurslarRouteWithChildren =
+  AuthenticatedKurslarRoute._addFileChildren(AuthenticatedKurslarRouteChildren)
+
 interface AuthenticatedRouteChildren {
   AuthenticatedAdaylarRoute: typeof AuthenticatedAdaylarRoute
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDavetlerRoute: typeof AuthenticatedDavetlerRoute
+  AuthenticatedEgitimYonetimiRoute: typeof AuthenticatedEgitimYonetimiRoute
   AuthenticatedIlanYonetimiRoute: typeof AuthenticatedIlanYonetimiRoute
   AuthenticatedIsIlanlariRoute: typeof AuthenticatedIsIlanlariRoute
   AuthenticatedKariyerRoute: typeof AuthenticatedKariyerRoute
+  AuthenticatedKurslarRoute: typeof AuthenticatedKurslarRouteWithChildren
   AuthenticatedLeaderboardRoute: typeof AuthenticatedLeaderboardRoute
   AuthenticatedOgrenRoute: typeof AuthenticatedOgrenRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
@@ -706,9 +798,11 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDavetlerRoute: AuthenticatedDavetlerRoute,
+  AuthenticatedEgitimYonetimiRoute: AuthenticatedEgitimYonetimiRoute,
   AuthenticatedIlanYonetimiRoute: AuthenticatedIlanYonetimiRoute,
   AuthenticatedIsIlanlariRoute: AuthenticatedIsIlanlariRoute,
   AuthenticatedKariyerRoute: AuthenticatedKariyerRoute,
+  AuthenticatedKurslarRoute: AuthenticatedKurslarRouteWithChildren,
   AuthenticatedLeaderboardRoute: AuthenticatedLeaderboardRoute,
   AuthenticatedOgrenRoute: AuthenticatedOgrenRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,

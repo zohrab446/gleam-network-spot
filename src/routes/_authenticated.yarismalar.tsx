@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLeaderboard, useProfile } from "@/hooks/useGameData";
 import { toast } from "sonner";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { listCompetitions } from "@/lib/competitions.functions";
+import { applyToCompetition, getMyCompetitionApplications, listCompetitions } from "@/lib/competitions.functions";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import mascot from "@/assets/mascot.png";
 
@@ -26,23 +26,25 @@ const BADGE = { active: { label: "Açık", tone: "bg-success-soft text-success" 
 
 
 
-const APPLICATIONS: { icon: string; title: string; detail: string; date: string; status: string; tone: string }[] = [];
-
 function CompetitionsPage() {
   const [tab, setTab] = useState<"active" | "soon" | "past">("active");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [participation, setParticipation] = useState("all");
   const [selected, setSelected] = useState<Competition | null>(null);
-  const [appliedIds, setAppliedIds] = useState<string[]>([]);
   const [sort, setSort] = useState("default");
   const [info, setInfo] = useState<string | null>(null);
-  const [boardTab, setBoardTab] = useState<"contest" | "all" | "monthly" | "friends">("monthly");
-  const boardScope: "monthly" | "all" = boardTab === "all" ? "all" : "monthly";
-  const boardEmpty = boardTab === "contest" ? "Bu yarışmanın sıralaması yarışma başlayınca açılır." : boardTab === "friends" ? "Arkadaş ekleme yakında geliyor; sıralaman şimdilik genel tablodan görünür." : null;
+  const [boardTab, setBoardTab] = useState<"all" | "monthly">("monthly");
+  const boardScope: "monthly" | "all" = boardTab;
   const { data: profile } = useProfile();
   const listFn = useServerFn(listCompetitions);
   const { data: rows = [] } = useQuery({ queryKey: ["competitions"], queryFn: () => listFn() });
+  const applicationsFn = useServerFn(getMyCompetitionApplications);
+  const applyFn = useServerFn(applyToCompetition);
+  const queryClient = useQueryClient();
+  const { data: applications = [] } = useQuery({ queryKey: ["competition-applications"], queryFn: () => applicationsFn() });
+  const applicationMutation = useMutation({ mutationFn: (id: string) => applyFn({ data: { id } }), onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["competition-applications"] }); } });
+  const appliedIds = applications.map((application) => application.competition_id);
   const COMPETITIONS: Competition[] = rows.map((r) => { const st = (["active", "soon", "past"].includes(r.status) ? r.status : "active") as Competition["status"]; return { id: r.id, title: r.title, description: r.description, date: r.date_label, participation: r.participation, categories: r.categories, icon: r.icon, status: st, featured: r.featured, prize: r.prize, badges: [...(r.featured ? [{ label: "Öne Çıkan", tone: "bg-secondary text-warning" }] : []), BADGE[st]] }; });
   const { data: leaders = [] } = useLeaderboard(boardScope);
 
@@ -89,20 +91,20 @@ function CompetitionsPage() {
   </div>
 
   <aside className="min-w-0 space-y-4">
-    <section className="card-surface p-4"><div className="flex items-center justify-between"><h2 className="flex items-center gap-2 text-sm"><Zap className="size-4 text-coin" />Benim Başvurularım</h2><Button variant="link" size="sm" onClick={() => setInfo("Örnek başvurular")}>Tümünü gör<ArrowRight /></Button></div>
-      <ul className="mt-3 space-y-2">{COMPETITIONS.filter((c) => appliedIds.includes(c.id)).map((c) => <li key={c.id} className="rounded-xl border border-border p-3 text-xs"><p className="font-bold">{c.title}</p><p className="mt-1 text-success">Başvurun alındı</p></li>)}{APPLICATIONS.map((a) => <li key={a.title} className="flex flex-wrap items-center gap-2 rounded-xl border border-border p-3"><span className="cq-hero flex size-11 shrink-0 items-center justify-center rounded-xl text-xl">{a.icon}</span><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-bold">{a.title}</p><p className="text-[9px] text-muted-foreground">{a.detail}</p><p className="mt-0.5 flex items-center gap-1 text-[9px] text-muted-foreground"><Clock_ className="size-3" />{a.date}</p></div><span className={`shrink-0 rounded-full px-2 py-1 text-[8px] font-bold ${a.tone}`}>{a.status}</span></li>)}</ul></section>
+    <section className="card-surface p-4"><div className="flex items-center justify-between"><h2 className="flex items-center gap-2 text-sm"><Zap className="size-4 text-coin" />Benim Başvurularım</h2><Button variant="link" size="sm" onClick={() => setInfo("Başvurularım")}>Tümünü gör<ArrowRight /></Button></div>
+      <ul className="mt-3 space-y-2">{COMPETITIONS.filter((c) => appliedIds.includes(c.id)).map((c) => <li key={c.id} className="rounded-xl border border-border p-3 text-xs"><p className="font-bold">{c.title}</p><p className="mt-1 text-success">Başvurun alındı</p></li>)}{!appliedIds.length && <li className="py-4 text-center text-xs text-muted-foreground">Henüz yarışma başvurun yok.</li>}</ul></section>
 
     <section className="card-surface p-4"><div className="flex items-center justify-between"><h2 className="flex items-center gap-2 text-sm"><Trophy className="size-4 text-coin" />Liderlik Tablosu</h2><Button asChild variant="link" size="sm"><Link to="/leaderboard">Tüm tablo<ArrowRight /></Link></Button></div>
-      <div className="mt-3 grid grid-cols-2 gap-1 rounded-lg bg-secondary p-1 sm:grid-cols-4">{([{ value: "contest", label: "Bu Yarışma" }, { value: "all", label: "Tüm Zamanlar" }, { value: "monthly", label: "Aylık" }, { value: "friends", label: "Arkadaşlarım" }] as const).map((t) => <Button key={t.value} size="sm" variant="ghost" onClick={() => setBoardTab(t.value)} className={"h-auto px-1 py-1.5 text-[10px] " + (boardTab === t.value ? "bg-card text-primary shadow-sm" : "text-muted-foreground")}>{t.label}</Button>)}</div>
-      {boardEmpty ? <p className="py-6 text-center text-xs text-muted-foreground">{boardEmpty}</p> : <><ol className="mt-3 space-y-1">{ranked.map((row, index) => <li key={row.user_id} className={`flex items-center gap-2 rounded-xl p-2 ${row.user_id === profile?.id ? "bg-primary-soft" : ""}`}><span className="w-5 text-center text-xs font-bold text-muted-foreground">{index < 3 ? ["🥇", "🥈", "🥉"][index] : row.rank_position}</span><PlayerAvatar size="sm" shape={row.avatar_shape ?? "star"} color={row.avatar_color ?? "blue"} /><span className="min-w-0 flex-1 truncate text-[11px] font-bold">{row.username ? <Link to="/u/$username" params={{ username: row.username }} className="hover:text-primary hover:underline">{row.username}</Link> : null}{row.user_id === profile?.id ? " (sen)" : ""}</span><span className="text-[10px] font-bold text-primary">{(boardScope === "monthly" ? row.monthly_xp : row.xp).toLocaleString("tr-TR")} XP</span></li>)}</ol>
-      {!ranked.length && <p className="py-6 text-center text-xs text-muted-foreground">Bu dönemin ilk puanını sen kazan!</p>}</>}</section>
+      <div className="mt-3 grid grid-cols-2 gap-1 rounded-lg bg-secondary p-1">{([{ value: "all", label: "Tüm Zamanlar" }, { value: "monthly", label: "Aylık" }] as const).map((t) => <Button key={t.value} size="sm" variant="ghost" onClick={() => setBoardTab(t.value)} className={"h-auto px-1 py-1.5 text-[10px] " + (boardTab === t.value ? "bg-card text-primary shadow-sm" : "text-muted-foreground")}>{t.label}</Button>)}</div>
+      <ol className="mt-3 space-y-1">{ranked.map((row, index) => <li key={row.user_id} className={`flex items-center gap-2 rounded-xl p-2 ${row.user_id === profile?.id ? "bg-primary-soft" : ""}`}><span className="w-5 text-center text-xs font-bold text-muted-foreground">{index < 3 ? ["🥇", "🥈", "🥉"][index] : row.rank_position}</span><PlayerAvatar size="sm" shape={row.avatar_shape ?? "star"} color={row.avatar_color ?? "blue"} /><span className="min-w-0 flex-1 truncate text-[11px] font-bold">{row.username ? <Link to="/u/$username" params={{ username: row.username }} className="hover:text-primary hover:underline">{row.username}</Link> : null}{row.user_id === profile?.id ? " (sen)" : ""}</span><span className="text-[10px] font-bold text-primary">{(boardScope === "monthly" ? row.monthly_xp : row.xp).toLocaleString("tr-TR")} XP</span></li>)}</ol>
+      {!ranked.length && <p className="py-6 text-center text-xs text-muted-foreground">Bu dönemin ilk puanını sen kazan!</p>}</section>
 
     <section className="card-surface p-4"><div className="flex items-start justify-between"><h2 className="flex items-center gap-2 text-sm"><GraduationCap className="size-5 text-primary" />Okulunla Katıl</h2><span className="rounded-full bg-secondary px-2 py-0.5 text-[9px] font-bold text-warning">Yeni</span></div>
       <p className="mt-2 text-[10px] leading-4 text-muted-foreground">Okul takımını kur, birlikte daha büyük başarılara ulaş! Kurumlara özel yarışmalar ve ödüller seni bekliyor.</p>
       <Button variant="outline" className="mt-3 w-full bg-card" onClick={() => setInfo("Okulunla katıl")}>Okulunu Ekle<ArrowRight /></Button></section>
   </aside></div>
-  <Dialog open={!!selected} onOpenChange={(open) => { if (!open) setSelected(null); }}><DialogContent><DialogHeader><DialogTitle>{selected?.title}</DialogTitle></DialogHeader><p className="text-sm leading-6">{selected?.description}</p><p className="text-xs text-muted-foreground">{selected?.date} · {selected?.participation}</p><Button disabled={selected?.status !== "active" || (!!selected && appliedIds.includes(selected.id))} onClick={() => { if (!selected) return; setAppliedIds((prev) => [...prev, selected.id]); toast.success("Başvurun alındı."); setSelected(null); }}>{selected && appliedIds.includes(selected.id) ? "Başvuruldu" : "Başvur"}</Button></DialogContent></Dialog>
-  <Dialog open={!!info} onOpenChange={(open) => { if (!open) setInfo(null); }}><DialogContent><DialogHeader><DialogTitle>{info}</DialogTitle></DialogHeader>{info === "Yarışma rehberi" ? <p className="text-sm leading-6">Yarışma seç, katılım türünü ve koşullarını incele, projenle başvur. </p> : info === "Örnek başvurular" ? <ul className="space-y-3">{APPLICATIONS.map((a) => <li key={a.title} className="text-sm">{a.title}<span className="block text-xs text-muted-foreground">{a.status} · Örnek</span></li>)}</ul> : <><p className="text-sm">{info === "Okulunla katıl" ? "Okul katılımı hakkında bizimle iletişime geç." : "Yarışma önerini bize ilet."}</p><Button asChild><a href="mailto:nhrcoding@nhrcoding.com">İletişime Geç<ArrowRight /></a></Button></>}</DialogContent></Dialog>
+  <Dialog open={!!selected} onOpenChange={(open) => { if (!open) setSelected(null); }}><DialogContent><DialogHeader><DialogTitle>{selected?.title}</DialogTitle></DialogHeader><p className="text-sm leading-6">{selected?.description}</p><p className="text-xs text-muted-foreground">{selected?.date} · {selected?.participation}</p><Button disabled={selected?.status !== "active" || (!!selected && appliedIds.includes(selected.id)) || applicationMutation.isPending} onClick={() => { if (!selected) return; applicationMutation.mutate(selected.id, { onSuccess: () => { toast.success("Başvurun hesabına kaydedildi."); setSelected(null); }, onError: () => toast.error("Başvuru kaydedilemedi; doğrulamayı tamamlayıp tekrar dene.") }); }}>{applicationMutation.isPending ? "Kaydediliyor…" : selected && appliedIds.includes(selected.id) ? "Başvuruldu" : "Başvur"}</Button></DialogContent></Dialog>
+  <Dialog open={!!info} onOpenChange={(open) => { if (!open) setInfo(null); }}><DialogContent><DialogHeader><DialogTitle>{info}</DialogTitle></DialogHeader>{info === "Yarışma rehberi" ? <p className="text-sm leading-6">Yarışma seç, katılım türünü ve koşullarını incele, projenle başvur. </p> : info === "Başvurularım" ? <ul className="space-y-3">{COMPETITIONS.filter((competition) => appliedIds.includes(competition.id)).map((competition) => <li key={competition.id} className="text-sm">{competition.title}<span className="block text-xs text-success">Başvurun alındı · {new Date(applications.find((application) => application.competition_id === competition.id)?.created_at ?? "").toLocaleDateString("tr-TR")}</span></li>)}{!appliedIds.length && <li className="text-sm text-muted-foreground">Henüz yarışma başvurun yok.</li>}</ul> : <><p className="text-sm">{info === "Okulunla katıl" ? "Okul katılımı hakkında bizimle iletişime geç." : "Yarışma önerini bize ilet."}</p><Button asChild><a href="mailto:nhrcoding@nhrcoding.com">İletişime Geç<ArrowRight /></a></Button></>}</DialogContent></Dialog>
   </AppShell>;
 }
 

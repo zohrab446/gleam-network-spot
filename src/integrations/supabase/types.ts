@@ -208,6 +208,46 @@ export type Database = {
           },
         ]
       }
+      competition_applications: {
+        Row: {
+          competition_id: string
+          created_at: string
+          id: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          competition_id: string
+          created_at?: string
+          id?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          competition_id?: string
+          created_at?: string
+          id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "competition_applications_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "competition_applications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       competitions: {
         Row: {
           categories: string[]
@@ -287,6 +327,84 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      exam_attempts: {
+        Row: {
+          correct_count: number
+          created_at: string
+          exam_id: string
+          id: string
+          score: number
+          total_questions: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          correct_count: number
+          created_at?: string
+          exam_id: string
+          id?: string
+          score: number
+          total_questions: number
+          user_id: string
+        }
+        Update: {
+          correct_count?: number
+          created_at?: string
+          exam_id?: string
+          id?: string
+          score?: number
+          total_questions?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_attempts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exam_submissions: {
+        Row: {
+          created_at: string
+          exam_id: string
+          github_url: string
+          id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          exam_id: string
+          github_url: string
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          exam_id?: string
+          github_url?: string
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_submissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       hint_unlocks: {
         Row: {

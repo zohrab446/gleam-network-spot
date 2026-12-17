@@ -10,9 +10,13 @@ export const getCommunity = createServerFn({ method: "GET" }).middleware([requir
     supabase.from("community_comments").select("*").order("created_at", { ascending: true }).limit(1000),
     supabase.from("community_reactions").select("*"),
     supabase.from("community_event_registrations").select("*").eq("user_id", userId),
+    supabase.from("community_posts").select("id", { count: "exact", head: true }),
+    supabase.from("community_comments").select("id", { count: "exact", head: true }),
+    supabase.from("community_reactions").select("post_id", { count: "exact", head: true }).eq("kind", "like"),
+    supabase.from("community_event_registrations").select("event_id", { count: "exact", head: true }).eq("user_id", userId),
   ]);
   for (const result of results) if (result.error) throw new Error("Topluluk yüklenemedi.");
-  return { posts: results[0].data ?? [], comments: results[1].data ?? [], reactions: results[2].data ?? [], registrations: results[3].data ?? [], userId };
+  return { posts: results[0].data ?? [], comments: results[1].data ?? [], reactions: results[2].data ?? [], registrations: results[3].data ?? [], userId, stats: { posts: results[4].count ?? 0, comments: results[5].count ?? 0, likes: results[6].count ?? 0, myRegistrations: results[7].count ?? 0 } };
 });
 
 export const updateCommunity = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth, humanAction("community_action")]).inputValidator((input: unknown) => CommunityAction.parse(input)).handler(async ({ data, context }) => {

@@ -53,7 +53,7 @@ function ProPage() {
   return (
     <AppShell dashboard>
       <div className="space-y-6">
-        <ProWorkspace profile={profile} pro={pro} completed={progress?.length ?? 0} />
+        <ProWorkspace profile={profile} pro={pro} progress={progress ?? []} />
         <section>
             {pro ? (
               <div className="rounded-2xl bg-success-soft p-4">

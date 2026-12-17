@@ -15,12 +15,13 @@
 - Server source checks reuse canonical lesson patterns, but runtime/DOM/style grading stays isolated in the browser until an external sandbox grader is provisioned; never execute submitted code in the app worker.
 - Leaderboard award, streak rollover, and ranking SQL share leaderboard_period_start; UI uses the matching Istanbul date-only helper to keep period boundaries consistent.
 
-- Redesign pages use the shared QuestNavigation and semantic theme tokens; unconnected portfolio, exam history, and competition content remains explicitly labelled as preview data so it cannot be confused with persisted account records.
-- Pro career previews live in ProWorkspace, separate from paid plans and checkout; illustrative scores and interview practice never imply persisted or AI-evaluated results.
+- Redesign pages use the shared QuestNavigation and semantic theme tokens; user-facing metrics come from persisted records and unavailable capabilities use honest empty states rather than sample results.
+- ProWorkspace derives learning plans from real progress; interview and CV feedback is generated per submission, with no illustrative scores presented as account results.
 - Pro AI code analysis runs in a Pro-checked, fresh-Turnstile server function using a retention-policy-allowed gateway model; submitted code is only read by the model, never executed.
 - Roles live in public.user_roles (app_role enum) checked via has_role; admin-only writes (e.g. competitions) are enforced by RLS and a server-side has_role check, never client state.
 - Private project covers are readable by their owner or signed-in viewers only when referenced by that owner's project; this preserves profile images without exposing unattached uploads.
-- Career modules use real account evidence only as activity counts, never verified skill levels; disconnected jobs, invitations, matching and exams use an explicitly labelled session-only demo store with no real applications or profile sharing. Company screens require a database-backed company/admin role and never assign roles from browser state.
+- Career modules use real account evidence only as activity counts, never verified skill levels; company screens show real job applications and require a database-backed company/admin role, never browser-assigned roles.
+- Exam attempts are scored on the server, and exam submissions and competition applications are written only by authenticated fresh-Turnstile server functions; direct table access is owner-read-only under RLS. Why: clients cannot fabricate results or applications.
 - Site-wide English uses useT for new code; legacy hardcoded Turkish UI is translated client-side by src/lib/page-translator.ts from src/lib/en-dict.ts (mark user content data-no-translate). Why: whole-site EN without rewriting every page.
 - Job postings live in public.job_postings; sirket accounts manage only their own rows, admins all (RLS + server has_role). Why: real listings managed by their owners.
 - Job applications are real: PDF CVs in private job-cvs bucket (<uid>/<uuid>.pdf), public.job_applications readable by applicant and job owner/admin via can_manage_job; managers may update status only. Why: CVs are personal data.

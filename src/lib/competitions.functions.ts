@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { humanAction } from "./turnstile-middleware";
 
 export const CompetitionInput = z.object({
   title: z.string().trim().min(3).max(120),
@@ -19,6 +20,24 @@ export const listCompetitions = createServerFn({ method: "GET" }).middleware([re
   if (error) throw new Error("Yarışmalar yüklenemedi.");
   return data ?? [];
 });
+
+export const getMyCompetitionApplications = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const { data, error } = await context.supabase.from("competition_applications").select("id,competition_id,status,created_at").order("created_at", { ascending: false }).limit(100);
+  if (error) throw new Error("Başvurular yüklenemedi.");
+  return data ?? [];
+});
+
+export const applyToCompetition = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, humanAction("competition_application")])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: competition } = await context.supabase.from("competitions").select("id,status").eq("id", data.id).maybeSingle();
+    if (!competition || competition.status !== "active") throw new Error("Bu yarışma başvuruya açık değil.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("competition_applications").insert({ competition_id: data.id, user_id: context.userId, status: "submitted" });
+    if (error && error.code !== "23505") throw new Error("Başvuru kaydedilemedi.");
+    return { ok: true, alreadyApplied: error?.code === "23505" };
+  });
 
 export const getMyRoles = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const { data } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId);

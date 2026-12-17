@@ -1,3 +1,12 @@
+# Functional content audit
+- [x] Pro: replace illustrative plan, interview, project and CV panels with real account data and working tools.
+- [x] Exams: remove sample results/statistics; persist server-scored attempts and real project submissions.
+- [x] Competitions: persist applications and remove or connect nonfunctional leaderboard tabs.
+- [x] Community: replace preview statistics/event wording with real counts and working registration.
+- [x] Career: replace session-only demos with real jobs/applications or retire disconnected screens.
+- [x] Projects: remove hard-coded views/likes and nonfunctional sorting; show only real portfolio metrics.
+- [x] Verify changed flows, owner-only read policies and phone/desktop layouts; successful AI and write submissions still require a human Turnstile challenge.
+
 # Lesson regressions
 - [x] Fix Java 17 remote-compiler transient failures and add retry-policy tests.
 - [x] Verify CSS 32 and React 5 with exact, equivalent and incorrect browser submissions.

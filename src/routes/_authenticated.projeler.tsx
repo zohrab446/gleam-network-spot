@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Check, Eye, Folder, Github, Heart, Lightbulb, MoreHorizontal, Plus, Search, Star, Trophy } from "lucide-react";
+import { ArrowRight, Check, Folder, Github, Lightbulb, MoreHorizontal, Plus, Search, Star, Trophy } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_authenticated/projeler")({
 });
 
 type ProjectStatus = "Yayında" | "Tamamlandı" | "Geliştirme Aşamasında" | "Takım Projesi";
-type Project = { id: string; title: string; description: string; tech: string[]; status: ProjectStatus; category: "Web" | "Mobil" | "AI" | "Takım Projesi"; views: string; likes: number; updated: string; github: string; demo: string; icon: string; cover?: string; coverPath: string; featured?: boolean };
+type Project = { id: string; title: string; description: string; tech: string[]; status: ProjectStatus; category: "Web" | "Mobil" | "AI" | "Takım Projesi"; updated: string; github: string; demo: string; icon: string; cover?: string; coverPath: string; featured?: boolean };
 
 
 const STATUS_TONE: Record<ProjectStatus, string> = {
@@ -38,7 +38,7 @@ function ProjectsPage() {
   const { user } = useAuth();
   const { data: rows = [] } = useUserProjects(user?.id);
   const { save, remove, feature } = useProjectMutations(user?.id);
-  const projects: Project[] = useMemo(() => rows.map((r) => ({ id: r.id, title: r.title, description: r.description, tech: r.tech, status: r.status as ProjectStatus, category: r.category as Project["category"], views: "0", likes: 0, updated: new Date(r.updated_at).toLocaleDateString("tr-TR"), github: r.github, demo: r.demo, cover: r.cover, coverPath: r.coverPath ?? r.cover, icon: "🚀", featured: r.featured })), [rows]);
+  const projects: Project[] = useMemo(() => rows.map((r) => ({ id: r.id, title: r.title, description: r.description, tech: r.tech, status: r.status as ProjectStatus, category: r.category as Project["category"], updated: new Date(r.updated_at).toLocaleDateString("tr-TR"), github: r.github, demo: r.demo, cover: r.cover, coverPath: r.coverPath ?? r.cover, icon: "🚀", featured: r.featured })), [rows]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("Tümü");
   const [sort, setSort] = useState("newest");
@@ -52,8 +52,7 @@ function ProjectsPage() {
   const visible = useMemo(() => {
     const q = query.trim().toLocaleLowerCase("tr");
     let list = projects.filter((p) => (filter === "Tümü" || p.category === filter) && (!q || `${p.title} ${p.description} ${p.tech.join(" ")}`.toLocaleLowerCase("tr").includes(q)));
-    if (sort === "likes") list = [...list].sort((a, b) => b.likes - a.likes);
-    if (sort === "views") list = [...list].sort((a, b) => parseFloat(b.views) - parseFloat(a.views));
+    if (sort === "title") list = [...list].sort((a, b) => a.title.localeCompare(b.title, "tr"));
     return list;
   }, [projects, query, filter, sort]);
 
@@ -81,7 +80,8 @@ function ProjectsPage() {
   const featured = projects.find((p) => p.featured) ?? projects[0];
   const checklist: [string, boolean][] = [["İlk projeni ekle", projects.length > 0], ["GitHub bağlantısı ekle", projects.some((p) => p.github)], ["En az 3 proje ekle", projects.length >= 3], ["Öne çıkan proje belirle", projects.some((p) => p.featured)]];
   const completion = Math.round((checklist.filter(([, d]) => d).length / checklist.length) * 100);
-  const totalLikes = projects.reduce((sum, p) => sum + p.likes, 0);
+  const githubCount = projects.filter((project) => project.github).length;
+  const demoCount = projects.filter((project) => project.demo).length;
 
   return <AppShell dashboard><div className="cq-dashboard-grid"><div className="min-w-0 space-y-5">
     <section className="cq-dashboard-hero cq-hero"><img src={mascot} className="cq-dashboard-mascot" alt="CodeQuest maskotu" /><div className="relative z-10 max-w-[62%] max-sm:max-w-full"><h1 className="text-3xl font-extrabold">Projelerim</h1><p className="mt-2 max-w-lg text-xs leading-6 text-hero-foreground/85">Yaptığın projeleri sergile, GitHub bağlantılarını ekle ve topluluğla paylaş.<br className="hidden sm:block" /> Portföyün, öğrenme yolculuğunun en güçlü kanıtıdır. 🚀</p></div></section>
@@ -89,7 +89,7 @@ function ProjectsPage() {
     <div className="flex flex-wrap items-center gap-2">
       <label className="flex min-w-52 flex-1 items-center gap-2 rounded-full bg-card px-4 py-2.5 shadow-card"><Search className="size-4 shrink-0 text-muted-foreground" /><input aria-label="Projelerde ara" placeholder="Projelerde ara..." value={query} onChange={(e) => setQuery(e.target.value)} className="w-full bg-transparent text-xs outline-none" /></label>
       {FILTERS.map((f) => <Button key={f} size="sm" variant={filter === f ? "default" : "outline"} className={filter === f ? "" : "bg-card"} onClick={() => setFilter(f)}>{f}</Button>)}
-      <Select value={sort} onValueChange={setSort}><SelectTrigger className="w-36 bg-card text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="newest">En Yeniler</SelectItem><SelectItem value="likes">En Beğenilen</SelectItem><SelectItem value="views">En Çok Görüntülenen</SelectItem></SelectContent></Select>
+      <Select value={sort} onValueChange={setSort}><SelectTrigger className="w-36 bg-card text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="newest">En Yeniler</SelectItem><SelectItem value="title">Ada Göre</SelectItem></SelectContent></Select>
       <Button size="sm" onClick={() => { setEditing(null); setForm({ title: "", description: "", tech: "", github: "", demo: "", category: "Web", status: "Geliştirme Aşamasında" }); setCoverFile(null); setCoverPreview(""); setRemoveCover(false); setAddOpen(true); }}><Plus />Yeni Proje Ekle</Button>
     </div>
 
@@ -101,20 +101,20 @@ function ProjectsPage() {
             <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-7 shrink-0" aria-label="Proje menüsü"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onClick={() => editProject(p)}>Düzenle</DropdownMenuItem><DropdownMenuItem onClick={() => feature.mutate(p.id, { onError: () => toast.error("Güncellenemedi.") })}>Öne çıkar</DropdownMenuItem><DropdownMenuItem className="text-destructive" onClick={() => { if (window.confirm("Projeyi silmek istiyor musun?")) remove.mutate(p.id, { onSuccess: () => toast.success("Proje silindi."), onError: () => toast.error("Silinemedi.") }); }}>Sil</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div>
           <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-muted-foreground">{p.description}</p>
           <div className="mt-2 flex flex-wrap gap-1">{p.tech.slice(0, 3).map((t) => <span key={t} className="rounded-md bg-primary-soft px-2 py-0.5 text-[9px] font-bold text-primary">{t}</span>)}{p.tech.length > 3 && <span className="rounded-md bg-secondary px-2 py-0.5 text-[9px] font-bold text-muted-foreground">+{p.tech.length - 3}</span>}</div>
-          <div className="mt-2 flex gap-2"><Button asChild variant="outline" size="sm" className="h-7 flex-1 text-[10px]" disabled={!p.github}><a href={p.github} target="_blank" rel="noreferrer"><Github className="size-3" />GitHub</a></Button><Button asChild size="sm" className="h-7 flex-1 text-[10px]" disabled={!p.demo}><a href={p.demo} target="_blank" rel="noreferrer">Canlı Demo<ArrowRight className="size-3" /></a></Button></div>
+          <div className="mt-2 flex gap-2">{p.github && <Button asChild variant="outline" size="sm" className="h-7 flex-1 text-[10px]"><a href={p.github} target="_blank" rel="noreferrer"><Github className="size-3" />GitHub</a></Button>}{p.demo && <Button asChild size="sm" className="h-7 flex-1 text-[10px]"><a href={p.demo} target="_blank" rel="noreferrer">Canlı Demo<ArrowRight className="size-3" /></a></Button>}</div>
         </div>
       </div>
-      <div className="mt-3 flex items-center justify-between border-t border-border pt-2 text-[10px] text-muted-foreground"><span className="flex items-center gap-3"><span className="flex items-center gap-1"><Eye className="size-3" />{p.views}</span><span className="flex items-center gap-1"><Heart className="size-3 text-destructive" />{p.likes}</span></span><span>{p.updated}</span></div>
+      <div className="mt-3 flex items-center justify-between border-t border-border pt-2 text-[10px] text-muted-foreground"><span>Son güncelleme</span><span>{p.updated}</span></div>
     </article>)}</div>
     {!visible.length && <p className="card-surface p-8 text-center text-xs text-muted-foreground">{projects.length ? "Bu filtreye uyan proje bulunamadı." : "Henüz proje eklemedin. \"Yeni Proje Ekle\" ile ilk projeni ekle."}</p>}
   </div>
 
   <aside className="min-w-0 space-y-4">
     <section className="card-surface p-4"><div className="flex items-center justify-between"><h2 className="flex items-center gap-2 text-sm"><Folder className="size-4 text-primary" />Portföy İstatistikleri</h2><Button asChild variant="link" size="sm"><Link to="/profile">Profilimi Gör<ArrowRight /></Link></Button></div>
-      <div className="mt-3 grid grid-cols-2 gap-2">{[{ icon: Folder, tone: "text-primary", value: String(projects.length), label: "Proje Sayısı" }, { icon: Eye, tone: "text-accent", value: "0", label: "Profil Görüntüleme" }, { icon: Github, tone: "text-foreground", value: projects.some((p) => p.github) ? "Eklendi" : "Yok", label: "GitHub Bağlantısı" }, { icon: Heart, tone: "text-destructive", value: totalLikes.toLocaleString("tr-TR"), label: "Toplam Beğeni" }].map(({ icon: Icon, tone, value, label }) => <div key={label} className="flex items-center gap-3 rounded-xl border border-border p-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary"><Icon className={`size-4 ${tone}`} /></span><div className="min-w-0"><p className="truncate text-sm font-extrabold">{value}</p><p className="text-[9px] text-muted-foreground">{label}</p></div></div>)}</div></section>
+      <div className="mt-3 grid grid-cols-2 gap-2">{[{ icon: Folder, tone: "text-primary", value: String(projects.length), label: "Proje Sayısı" }, { icon: ArrowRight, tone: "text-accent", value: demoCount, label: "Canlı Demo" }, { icon: Github, tone: "text-foreground", value: githubCount, label: "GitHub Bağlantısı" }, { icon: Star, tone: "text-coin", value: projects.some((p) => p.featured) ? "Seçildi" : "Yok", label: "Öne Çıkan Proje" }].map(({ icon: Icon, tone, value, label }) => <div key={label} className="flex items-center gap-3 rounded-xl border border-border p-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary"><Icon className={`size-4 ${tone}`} /></span><div className="min-w-0"><p className="truncate text-sm font-extrabold">{value}</p><p className="text-[9px] text-muted-foreground">{label}</p></div></div>)}</div></section>
 
     {featured && <section className="card-surface p-4"><div className="flex items-center justify-between"><h2 className="flex items-center gap-2 text-sm"><Trophy className="size-4 text-coin" />Öne Çıkan Projem</h2><Button variant="link" size="sm" onClick={() => editProject(featured)}>Düzenle</Button></div>
-      <div className="mt-3 flex gap-3"><div className="cq-hero relative flex w-24 shrink-0 items-center justify-center rounded-xl text-3xl"><span className="absolute left-1.5 top-1.5 rounded-full bg-coin px-1.5 py-0.5 text-[8px] font-bold text-foreground">★ Öne Çıkan</span>{featured.icon}</div><div className="min-w-0"><h3 className="text-sm font-extrabold">{featured.title}</h3><p className="mt-1 line-clamp-2 text-[10px] leading-4 text-muted-foreground">{featured.description}</p><div className="mt-2 flex flex-wrap gap-1">{featured.tech.slice(0, 3).map((t) => <span key={t} className="rounded-md bg-primary-soft px-2 py-0.5 text-[9px] font-bold text-primary">{t}</span>)}</div><div className="mt-2 flex items-center gap-3 text-[9px] text-muted-foreground"><span className="flex items-center gap-1"><Eye className="size-3" />{featured.views}</span><span className="flex items-center gap-1"><Heart className="size-3 text-destructive" />{featured.likes}</span><Button asChild size="sm" className="ml-auto h-6 text-[9px]"><a href={featured.demo} target="_blank" rel="noreferrer">Canlı Demo</a></Button></div></div></div></section>}
+      <div className="mt-3 flex gap-3"><div className="cq-hero relative flex w-24 shrink-0 items-center justify-center rounded-xl text-3xl"><span className="absolute left-1.5 top-1.5 rounded-full bg-coin px-1.5 py-0.5 text-[8px] font-bold text-foreground">★ Öne Çıkan</span>{featured.icon}</div><div className="min-w-0"><h3 className="text-sm font-extrabold">{featured.title}</h3><p className="mt-1 line-clamp-2 text-[10px] leading-4 text-muted-foreground">{featured.description}</p><div className="mt-2 flex flex-wrap gap-1">{featured.tech.slice(0, 3).map((t) => <span key={t} className="rounded-md bg-primary-soft px-2 py-0.5 text-[9px] font-bold text-primary">{t}</span>)}</div>{featured.demo && <div className="mt-2 flex justify-end"><Button asChild size="sm" className="h-6 text-[9px]"><a href={featured.demo} target="_blank" rel="noreferrer">Canlı Demo</a></Button></div>}</div></div></section>}
 
     <section className="card-surface p-4"><h2 className="flex items-center gap-2 text-sm"><Star className="size-4 text-primary" />Portföy Tamamlama Durumu</h2>
       <div className="mt-4 flex items-center gap-4"><div className="relative flex size-24 shrink-0 items-center justify-center"><svg viewBox="0 0 64 64" className="absolute inset-0 size-24 -rotate-90" aria-label={`Portföy tamamlama yüzde ${completion}`}><circle cx="32" cy="32" r="28" fill="none" strokeWidth="6" className="text-primary-soft" stroke="currentColor" /><circle cx="32" cy="32" r="28" fill="none" strokeWidth="6" strokeLinecap="round" className="text-primary" stroke="currentColor" strokeDasharray={`${completion * 1.759} 175.9`} /></svg><span className="text-xl font-extrabold">{completion}%</span></div>

@@ -1,11 +1,27 @@
-import { useState } from 'react';
-import { Link } from '@tanstack/react-router';
-import { CalendarDays, Mail, ArrowRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { INVITATIONS } from '@/lib/career';
-import { useCareerDemo } from '@/store/career-demo';
-import { CareerLayout, DemoNotice, Section } from './CareerLayout';
+import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, Briefcase, FileText } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { CareerLayout, Section, Stat } from "./CareerLayout";
+import { APP_STATUS } from "./JobApply";
+
 export function InvitationsPage() {
-  const [filter,setFilter]=useState('Tümü'); const [preparation,setPreparation]=useState<string[]>([]); const state=useCareerDemo();
-  return <CareerLayout><header><span className="text-xs font-bold text-primary">TALENT CONNECT</span><h1 className="mt-2 text-3xl">Şirket Davetleri</h1><p className="mt-3 text-sm text-muted-foreground">Gerçek davet kaydı bulunmuyor; aşağıda örnek fırsatlar yer alıyor.</p></header><DemoNotice/><div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]"><div className="min-w-0 space-y-6"><div className="flex flex-wrap gap-2" role="group" aria-label="Davet türü">{['Tümü','Mülakat','Uygulamalı Sınav','Staj / İş'].map((f)=><Button key={f} variant={f===filter?'default':'outline'} onClick={()=>setFilter(f)}>{f}</Button>)}</div><Section title="Gelen davetler"><div className="space-y-3">{INVITATIONS.filter((i)=>filter==='Tümü'||i.kind===filter).map((i)=><article className="rounded-lg border border-border bg-card p-5" key={i.id}><div className="flex items-start gap-3"><Mail className="size-6 shrink-0 text-primary"/><div className="min-w-0"><p className="text-xs text-muted-foreground">{i.company} · Örnek davet</p><h3 className="mt-2 text-lg">{i.title}</h3><p className="mt-2 text-xs text-muted-foreground">{i.kind} · {i.date}</p></div></div><div className="mt-5 flex flex-wrap gap-2">{state.responses[i.id] ? <p role="status" className="text-sm font-semibold text-primary">Örnek yanıt: {state.responses[i.id]}<Button className="ml-2" variant="ghost" size="sm" onClick={()=>state.respond(i.id,'')}>Geri Al</Button></p> : <><Button onClick={()=>state.respond(i.id,'Kabul edildi')}>Örnek Daveti Kabul Et</Button><Button variant="outline" onClick={()=>state.respond(i.id,'Reddedildi')}>Reddet</Button></>}</div></article>)}</div></Section><Section title="Talent Showcase"><p className="text-sm leading-6 text-muted-foreground">Portföyünü hazırlayarak ürettiğin işleri sergile. Gerçek şirket gösterimi ve başvuru kaydı henüz bağlı değil.</p><Button asChild variant="outline" className="mt-4"><Link to="/projeler">Projelerimi Düzenle<ArrowRight/></Link></Button></Section><Section title="Demo Day etkinlikleri"><article className="rounded-lg border border-border bg-card p-5"><CalendarDays className="size-7 text-accent"/><h3 className="mt-3">Örnek Demo Day · Projeni Anlat</h3><p className="mt-2 text-sm text-muted-foreground">Tarih ve kayıt henüz açıklanmadı.</p><Button variant="outline" className="mt-4" disabled>Kayıt Henüz Açılmadı</Button></article></Section></div><aside className="min-w-0 space-y-6"><Section title="Görüşme hazırlığı">{['Projeyi 2 dakikada anlat','Teknik kararlarını gerekçelendir','GitHub ve demo bağlantılarını kontrol et','Şirkete sorularını hazırla'].map((t)=><label className="flex gap-3 border-b border-border py-3 text-sm" key={t}><input type="checkbox" className="mt-1 size-4 shrink-0 accent-primary" checked={preparation.includes(t)} onChange={(e)=>setPreparation(e.target.checked?[...preparation,t]:preparation.filter((x)=>x!==t))}/>{t}</label>)}<p className="mt-4 text-xs text-primary">{preparation.length}/4 adım tamamlandı</p></Section><Section title="Kariyer görünürlüğü"><p className="text-sm leading-6 text-muted-foreground">Gerçek şirket paylaşımı kapalıdır. İzinli alanların önizlemesini kariyer merkezinde kontrol edebilirsin.</p><Button asChild variant="outline" className="mt-4"><Link to="/kariyer">Görünürlük Önizlemesi<ArrowRight/></Link></Button></Section></aside></div></CareerLayout>;
+  const query = useQuery({ queryKey: ["my-job-applications"], queryFn: async () => {
+    const { data, error } = await supabase.from("job_applications").select("id,job_id,status,cover_note,created_at,job_postings(title,company,location)").order("created_at", { ascending: false });
+    if (error) throw new Error("Başvuruların yüklenemedi.");
+    return data ?? [];
+  } });
+  const applications = query.data ?? [];
+  const active = applications.filter((application) => !["accepted", "rejected"].includes(application.status)).length;
+  const interviews = applications.filter((application) => application.status === "interview").length;
+  return <CareerLayout><header><span className="text-xs font-bold text-primary">KARİYER KAYITLARIM</span><h1 className="mt-2 text-3xl">İş Başvurularım</h1><p className="mt-3 text-sm text-muted-foreground">CV ile gönderdiğin gerçek başvurular ve şirketin güncellediği durumlar.</p></header>
+    <div className="grid grid-cols-3 gap-3"><Stat value={applications.length} label="Toplam başvuru" /><Stat value={active} label="Aktif süreç" /><Stat value={interviews} label="Mülakat" /></div>
+    <Section title="Başvurular" action={<Button asChild variant="outline" size="sm"><Link to="/is-ilanlari">İlanları İncele<ArrowRight /></Link></Button>}>
+      {query.isPending ? <p>Yükleniyor…</p> : query.isError ? <p role="alert" className="text-destructive">Başvurular yüklenemedi. <Button variant="ghost" onClick={() => void query.refetch()}>Tekrar dene</Button></p> : applications.length ? <div className="space-y-3">{applications.map((application) => {
+        const job = Array.isArray(application.job_postings) ? application.job_postings[0] : application.job_postings;
+        return <article key={application.id} className="rounded-lg border border-border bg-card p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs text-muted-foreground">{job?.company ?? "Şirket"}</p><h2 className="mt-2 text-lg">{job?.title ?? "İlan"}</h2><p className="mt-1 text-xs text-muted-foreground">{job?.location} · {new Date(application.created_at).toLocaleDateString("tr-TR")}</p></div><span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary">{APP_STATUS[application.status] ?? application.status}</span></div>{application.cover_note && <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{application.cover_note}</p>}<Button asChild variant="outline" size="sm" className="mt-4"><Link to="/is-ilanlari/$jobId" params={{ jobId: application.job_id }}><FileText />İlanı Gör</Link></Button></article>;
+      })}</div> : <div className="py-12 text-center"><Briefcase className="mx-auto size-10 text-muted-foreground" /><h2 className="mt-4 text-xl">Henüz başvuru yapmadın</h2><p className="mt-2 text-sm text-muted-foreground">Bir ilanı açıp PDF CV’nle başvurabilirsin.</p><Button asChild className="mt-4"><Link to="/is-ilanlari">İş İlanlarına Git<ArrowRight /></Link></Button></div>}
+    </Section>
+  </CareerLayout>;
 }

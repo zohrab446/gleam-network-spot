@@ -1,6 +1,6 @@
 # Eğitmen ve İK girişi
 - [x] Add role-specific login choices; test approved-account destinations and verify access denial, normal dashboard access, URL persistence and phone layout in the browser.
-- [ ] Confirm how HR accounts receive access; admin approval choice awaits the owner.
+- [ ] Add admin-only HR approval and removal; verify permission rules and the approval screen.
 
 # Eğitim yayınlama
 - [x] Add approved-instructor and admin course management, private MP4 uploads, a real course catalog and video player, and owner-only learner progress; verify draft creation, publishing, playback, access denial, cleanup and phone layouts.

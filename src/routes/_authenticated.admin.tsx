@@ -6,6 +6,7 @@ import { BookOpen, ShieldCheck, Trash2, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { JobManager } from "@/components/JobManager";
+import { HrApprovals } from "@/components/HrApprovals";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -76,6 +77,7 @@ function AdminPage() {
       </section>
     </div>
   <section className="card-surface flex flex-wrap items-center justify-between gap-3 p-5"><div><h2 className="flex items-center gap-2 text-sm"><BookOpen className="size-4 text-primary" />Eğitim ve Eğitmen Yönetimi</h2><p className="mt-1 text-xs text-muted-foreground">Eğitmen onaylarını, kursları, bölümleri ve MP4 video derslerini yönet.</p></div><Button asChild><Link to="/egitim-yonetimi">Eğitimleri Yönet</Link></Button></section>
+  <HrApprovals />
   <JobManager embedded />
   </div></AppShell>;
 }

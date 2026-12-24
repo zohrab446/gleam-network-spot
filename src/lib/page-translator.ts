@@ -25,6 +25,11 @@ const PATTERNS: [RegExp, (...m: string[]) => string][] = [
   [/^(\d+) gün$/u, (_, n) => `${n} ${n === "1" ? "day" : "days"}`],
   [/^(\d+)\/(\d+) adım tamamlandı$/u, (_, a, b) => `${a}/${b} steps completed`],
   [/^Kayıtlı gönderi: (\d+)$/u, (_, n) => `Saved posts: ${n}`],
+  [/^Önerilen (\d+) gün$/u, (_, n) => `Recommended ${n} days`],
+  [/^Seviye ilerlemesi yüzde (\d+)$/u, (_, n) => `Level progress ${n} percent`],
+  [/^Portföy tamamlama yüzde (\d+)$/u, (_, n) => `Portfolio completion ${n} percent`],
+  [/^%(\d+) indirim$/u, (_, n) => `${n}% off`],
+  [/^(.+) detayları$/u, (_, n) => `${n} details`],
   [/^Üyelik bitişi: (.+)$/u, (_, d) => `Membership ends: ${d}`],
 ];
 

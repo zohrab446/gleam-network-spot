@@ -59,7 +59,7 @@ function ProPage() {
               <div className="rounded-2xl bg-success-soft p-4">
                 <p className="font-bold text-success">{t("Pro üyeliğin aktif 👑", "Your Pro membership is active 👑")}</p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {t("Plan", "Plan")}: {profile.pro_plan === "trial" ? t("7 gün ücretsiz deneme", "7-day free trial") : (profile.pro_plan ?? "Pro")}
+                  {t("Plan", "Plan")}: {profile.pro_plan === "trial" ? t("7 gün ücretsiz deneme", "7-day free trial") : (({ monthly: t("1 aylık", "Monthly"), quarterly: t("3 aylık", "Quarterly"), yearly: t("1 yıllık", "Yearly") } as Record<string, string>)[profile.pro_plan ?? ""] ?? "Pro")}
                   {profile.pro_expires_at
                     ? ` · ${t("Bitiş", "Ends")}: ${new Date(profile.pro_expires_at).toLocaleDateString(localeCode(lang))}`
                     : ""}

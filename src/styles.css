@@ -278,4 +278,4 @@
 }
 
 /* Mobilde yatay kaymayı engelle */
-html, body { overflow-x: clip; }
+body { overflow-x: clip; }

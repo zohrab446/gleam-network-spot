@@ -628,6 +628,182 @@ export type Database = {
         }
         Relationships: []
       }
+      instructor_exam_attempts: {
+        Row: {
+          correct_count: number
+          created_at: string
+          exam_id: string | null
+          exam_title: string
+          id: string
+          score: number
+          total_questions: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          correct_count: number
+          created_at?: string
+          exam_id?: string | null
+          exam_title: string
+          id?: string
+          score: number
+          total_questions: number
+          user_id: string
+        }
+        Update: {
+          correct_count?: number
+          created_at?: string
+          exam_id?: string | null
+          exam_title?: string
+          id?: string
+          score?: number
+          total_questions?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instructor_exam_attempts_exam_id_fkey"
+            columns: ["exam_id"]
+            isOneToOne: false
+            referencedRelation: "instructor_exams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "instructor_exam_attempts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      instructor_exam_keys: {
+        Row: {
+          exam_id: string
+          questions: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          exam_id: string
+          questions: NonNullable<Json>
+        }
+        Update: {
+          exam_id?: string
+          questions?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instructor_exam_keys_exam_id_fkey"
+            columns: ["exam_id"]
+            isOneToOne: true
+            referencedRelation: "instructor_exams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      instructor_exam_submissions: {
+        Row: {
+          exam_id: string
+          feedback: string
+          github_url: string
+          id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          exam_id: string
+          feedback?: string
+          github_url: string
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          exam_id?: string
+          feedback?: string
+          github_url?: string
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instructor_exam_submissions_exam_id_fkey"
+            columns: ["exam_id"]
+            isOneToOne: false
+            referencedRelation: "instructor_exams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "instructor_exam_submissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      instructor_exams: {
+        Row: {
+          created_at: string
+          description: string
+          duration_minutes: number
+          id: string
+          kind: string
+          level: string
+          owner_id: string
+          question_count: number
+          status: string
+          tasks: NonNullable<Json>
+          technology: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          duration_minutes: number
+          id?: string
+          kind?: string
+          level: string
+          owner_id: string
+          question_count: number
+          status: string
+          tasks?: NonNullable<Json>
+          technology: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          duration_minutes?: number
+          id?: string
+          kind?: string
+          level?: string
+          owner_id?: string
+          question_count?: number
+          status?: string
+          tasks?: NonNullable<Json>
+          technology?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instructor_exams_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_applications: {
         Row: {
           applicant_id: string
@@ -1532,6 +1708,16 @@ export type Database = {
       reward_claim_once: {
         Args: { p_action: string; p_date: string; p_user: string }
         Returns: undefined
+      }
+      save_instructor_exam: {
+        Args: {
+          p_admin: boolean
+          p_id: string
+          p_owner: string
+          p_questions: Json
+          p_values: Json
+        }
+        Returns: string
       }
       unlock_lesson_hint: {
         Args: { p_hint_index: number; p_lesson_id: string; p_user: string }

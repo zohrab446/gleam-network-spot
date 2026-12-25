@@ -1,0 +1,23 @@
+CREATE TABLE public.instructor_exams (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), owner_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE, title text NOT NULL CHECK (char_length(title) BETWEEN 3 AND 140), description text NOT NULL DEFAULT '', technology text NOT NULL, level text NOT NULL CHECK(level IN ('beginner','intermediate','advanced')), duration_minutes integer NOT NULL CHECK(duration_minutes BETWEEN 1 AND 180), status text NOT NULL CHECK(status IN ('draft','published')), question_count integer NOT NULL CHECK(question_count BETWEEN 1 AND 50), created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX instructor_exams_owner_idx ON public.instructor_exams(owner_id,updated_at DESC,id);
+CREATE INDEX instructor_exams_catalog_idx ON public.instructor_exams(status,created_at DESC,id);
+GRANT SELECT ON public.instructor_exams TO authenticated;
+GRANT ALL ON public.instructor_exams TO service_role;
+ALTER TABLE public.instructor_exams ENABLE ROW LEVEL SECURITY;
+CREATE POLICY instructor_exam_reads ON public.instructor_exams FOR SELECT TO authenticated USING ((status='published' AND EXISTS(SELECT 1 FROM public.profiles p WHERE p.id=auth.uid())) OR (owner_id=auth.uid() AND public.has_role(auth.uid(),'egitmen')) OR public.has_role(auth.uid(),'admin'));
+CREATE TABLE public.instructor_exam_keys (exam_id uuid PRIMARY KEY REFERENCES public.instructor_exams(id) ON DELETE CASCADE, questions jsonb NOT NULL CHECK(jsonb_typeof(questions)='array'));
+GRANT ALL ON public.instructor_exam_keys TO service_role;
+ALTER TABLE public.instructor_exam_keys ENABLE ROW LEVEL SECURITY;
+CREATE TABLE public.instructor_exam_attempts (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE, exam_id uuid REFERENCES public.instructor_exams(id) ON DELETE SET NULL, exam_title text NOT NULL, score integer NOT NULL CHECK(score BETWEEN 0 AND 100), correct_count integer NOT NULL, total_questions integer NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX instructor_exam_attempts_user_idx ON public.instructor_exam_attempts(user_id,created_at DESC,id);
+CREATE INDEX instructor_exam_attempts_exam_idx ON public.instructor_exam_attempts(exam_id);
+GRANT SELECT ON public.instructor_exam_attempts TO authenticated;
+GRANT ALL ON public.instructor_exam_attempts TO service_role;
+ALTER TABLE public.instructor_exam_attempts ENABLE ROW LEVEL SECURITY;
+CREATE POLICY instructor_exam_attempt_owner ON public.instructor_exam_attempts FOR SELECT TO authenticated USING(user_id=auth.uid());
+CREATE FUNCTION public.save_instructor_exam(p_id uuid,p_owner uuid,p_admin boolean,p_values jsonb,p_questions jsonb) RETURNS uuid LANGUAGE plpgsql SET search_path=public AS $$ DECLARE v_id uuid; BEGIN
+IF p_id IS NULL THEN INSERT INTO public.instructor_exams(owner_id,title,description,technology,level,duration_minutes,status,question_count) VALUES(p_owner,p_values->>'title',p_values->>'description',p_values->>'technology',p_values->>'level',(p_values->>'duration_minutes')::integer,p_values->>'status',jsonb_array_length(p_questions)) RETURNING id INTO v_id;
+ELSE UPDATE public.instructor_exams SET title=p_values->>'title',description=p_values->>'description',technology=p_values->>'technology',level=p_values->>'level',duration_minutes=(p_values->>'duration_minutes')::integer,status=p_values->>'status',question_count=jsonb_array_length(p_questions),updated_at=now() WHERE id=p_id AND (owner_id=p_owner OR p_admin) RETURNING id INTO v_id; IF v_id IS NULL THEN RAISE EXCEPTION 'Exam access denied'; END IF; END IF;
+INSERT INTO public.instructor_exam_keys(exam_id,questions) VALUES(v_id,p_questions) ON CONFLICT(exam_id) DO UPDATE SET questions=excluded.questions; RETURN v_id; END $$;
+REVOKE ALL ON FUNCTION public.save_instructor_exam(uuid,uuid,boolean,jsonb,jsonb) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.save_instructor_exam(uuid,uuid,boolean,jsonb,jsonb) TO service_role;

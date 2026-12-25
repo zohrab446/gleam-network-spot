@@ -27,3 +27,5 @@
 - Job applications are real: PDF CVs in private job-cvs bucket (<uid>/<uuid>.pdf), public.job_applications readable by applicant and job owner/admin via can_manage_job; managers may update status only. Why: CVs are personal data.
 - Community post reads require the caller's persisted profile; comment reads inherit their parent post's row-level visibility. Why: preserve member sharing without unconditional read policies.
 - Courses are managed by their approved instructor owner or an admin through server-side has_role checks; MP4s stay in private course-videos storage and playback uses short-lived signed URLs only after enrollment and access checks. Why: instructors cannot edit each other's courses and private videos cannot be hotlinked.
+
+- Instructor exams keep answer keys in service-only records; approved instructors manage their own exams, admins all, through role-checked fresh-Turnstile server functions. Learners receive questions without answers and only their own results; applied submissions are visible to their author and authorized exam managers. Why: prevent answer leakage, fabricated results and cross-instructor edits.

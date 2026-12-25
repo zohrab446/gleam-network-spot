@@ -127,6 +127,27 @@
       "when": 1797508556437,
       "tag": "0017_create_course_publishing",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798184339093,
+      "tag": "0018_instructor_created_exams",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798184393708,
+      "tag": "0019_instructor_project_exams",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798184436153,
+      "tag": "0020_instructor_exam_create_identifier",
+      "breakpoints": true
     }
   ]
 }

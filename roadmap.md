@@ -1,3 +1,8 @@
+# Eğitmen sınavları
+- [ ] Support both multiple-choice and applied project exams, with private GitHub submissions and instructor feedback.
+- [ ] Add secure instructor-owned exam creation, editing and publishing in Exams, with learner participation and saved server-scored results.
+- [ ] Verify scoring, permissions, instructor controls and phone layout.
+
 # Eğitmen ve İK girişi
 - [x] Add role-specific login choices; test approved-account destinations and verify access denial, normal dashboard access, URL persistence and phone layout in the browser.
 - [ ] Add admin-only HR approval and removal; verify permission rules and the approval screen.

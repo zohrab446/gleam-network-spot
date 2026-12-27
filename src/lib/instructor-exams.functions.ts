@@ -4,7 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { humanAction } from "./turnstile-middleware";
-import { canManageInstructorExam, ExamQuestionInput, InstructorExamInput, publicExamQuestions, scoreInstructorExam, type InstructorExam } from "./instructor-exams";
+import { canManageInstructorExam, ExamQuestionInput, InstructorExamInput, publicExamQuestions, scoreInstructorExam, type InstructorExam, WrittenAnswersInput, WrittenReviewInput, validateWrittenAnswers } from "./instructor-exams";
 
 type Context = { supabase: SupabaseClient<Database>; userId: string };
 async function permissions(context: Context, ownerId?: string) {
@@ -109,5 +109,40 @@ export const reviewInstructorProject = createServerFn({ method: "POST" }).middle
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: updated, error } = await supabaseAdmin.from("instructor_exam_submissions").update({ status: "reviewed", feedback: data.feedback, updated_at: new Date().toISOString() }).eq("id", data.id).eq("exam_id", data.examId).select("id").maybeSingle();
     if (error || !updated) throw new Error("Geri bildirim kaydedilemedi.");
+    return { ok: true };
+  });
+
+export const submitInstructorWritten = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth, humanAction("submit_instructor_written")])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), version: z.string(), answers: WrittenAnswersInput }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: exam, error } = await context.supabase.from("instructor_exams").select("id,title,status,updated_at,kind").eq("id", data.id).maybeSingle();
+    if (error || !exam || exam.status !== "published" || exam.kind !== "quiz" || exam.updated_at !== data.version) throw new Error("Sınav güncellendi veya teslimlere kapalı. Yeniden aç.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: key, error: keyError } = await supabaseAdmin.from("instructor_exam_keys").select("questions").eq("exam_id", data.id).single();
+    if (keyError) throw new Error("Sorular yüklenemedi.");
+    const questions = z.array(ExamQuestionInput).parse(key.questions);
+    validateWrittenAnswers(questions, data.answers);
+    const { error: saveError } = await supabaseAdmin.from("instructor_written_submissions").insert({ exam_id: exam.id, exam_title: exam.title, user_id: context.userId, questions: publicExamQuestions(questions), answers: data.answers });
+    if (saveError) throw new Error("Cevaplar kaydedilemedi.");
+    return { ok: true };
+  });
+export const listInstructorWritten = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid().optional(), managed: z.boolean(), page: z.number().int().min(0).max(100000) }).parse(input))
+  .handler(async ({ data, context }) => {
+    if (data.managed) { if (!data.id) throw new Error("Sınav gerekli."); await requireManager(context, data.id); }
+    let query = context.supabase.from("instructor_written_submissions").select("id,exam_title,user_id,questions,answers,status,score,feedback,created_at").order("created_at", { ascending: false }).order("id");
+    if (data.id) query = query.eq("exam_id", data.id);
+    if (!data.managed) query = query.eq("user_id", context.userId);
+    const { data: submissions, error } = await query.range(data.page * 20, data.page * 20 + 20);
+    if (error) throw new Error("Klasik cevaplar yüklenemedi.");
+    return { submissions: (submissions ?? []).slice(0, 20), hasNext: (submissions ?? []).length > 20 };
+  });
+export const reviewInstructorWritten = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth, humanAction("review_instructor_written")])
+  .inputValidator((input: unknown) => WrittenReviewInput.parse(input))
+  .handler(async ({ data, context }) => {
+    await requireManager(context, data.examId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: updated, error } = await supabaseAdmin.from("instructor_written_submissions").update({ score: data.score, feedback: data.feedback, status: "reviewed", updated_at: new Date().toISOString() }).eq("id", data.id).eq("exam_id", data.examId).select("id").maybeSingle();
+    if (error || !updated) throw new Error("Değerlendirme kaydedilemedi.");
     return { ok: true };
   });

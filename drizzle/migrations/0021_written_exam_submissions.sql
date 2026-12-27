@@ -1,0 +1,7 @@
+CREATE TABLE public.instructor_written_submissions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), exam_id uuid NOT NULL REFERENCES public.instructor_exams(id) ON DELETE CASCADE, user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE, exam_title text NOT NULL, questions jsonb NOT NULL, answers jsonb NOT NULL, status text NOT NULL DEFAULT 'submitted' CHECK(status IN ('submitted','reviewed')), score integer CHECK(score BETWEEN 0 AND 100), feedback text NOT NULL DEFAULT '', created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), CHECK ((status='submitted' AND score IS NULL) OR (status='reviewed' AND score IS NOT NULL)));
+CREATE INDEX instructor_written_exam_idx ON public.instructor_written_submissions(exam_id,created_at,id);
+CREATE INDEX instructor_written_user_idx ON public.instructor_written_submissions(user_id,created_at,id);
+GRANT SELECT ON public.instructor_written_submissions TO authenticated;
+GRANT ALL ON public.instructor_written_submissions TO service_role;
+ALTER TABLE public.instructor_written_submissions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY written_submission_read ON public.instructor_written_submissions FOR SELECT TO authenticated USING (user_id=auth.uid() OR public.has_role(auth.uid(),'admin') OR (public.has_role(auth.uid(),'egitmen') AND EXISTS (SELECT 1 FROM public.instructor_exams e WHERE e.id=exam_id AND e.owner_id=auth.uid())));

@@ -1,0 +1,1 @@
+ALTER POLICY written_submission_read ON public.instructor_written_submissions USING (user_id=(select auth.uid()) OR (select public.has_role((select auth.uid()),'admin')) OR ((select public.has_role((select auth.uid()),'egitmen')) AND exam_id IN (SELECT e.id FROM public.instructor_exams e WHERE e.owner_id=(select auth.uid()))));

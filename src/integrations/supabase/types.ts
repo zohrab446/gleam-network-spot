@@ -804,6 +804,64 @@ export type Database = {
           },
         ]
       }
+      instructor_written_submissions: {
+        Row: {
+          answers: NonNullable<Json>
+          created_at: string
+          exam_id: string
+          exam_title: string
+          feedback: string
+          id: string
+          questions: NonNullable<Json>
+          score: number | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answers: NonNullable<Json>
+          created_at?: string
+          exam_id: string
+          exam_title: string
+          feedback?: string
+          id?: string
+          questions: NonNullable<Json>
+          score?: number | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          created_at?: string
+          exam_id?: string
+          exam_title?: string
+          feedback?: string
+          id?: string
+          questions?: NonNullable<Json>
+          score?: number | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instructor_written_submissions_exam_id_fkey"
+            columns: ["exam_id"]
+            isOneToOne: false
+            referencedRelation: "instructor_exams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "instructor_written_submissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_applications: {
         Row: {
           applicant_id: string

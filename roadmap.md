@@ -1,3 +1,7 @@
+# Klasik sınav soruları
+- [x] Add written questions, private learner submissions and instructor scoring; nine validation/scoring tests and desktop/phone question controls passed.
+- [ ] Verify successful written-answer submission and instructor assessment end-to-end — requires human Turnstile verification.
+
 # Eğitmen sınavları
 - [ ] Support both multiple-choice and applied project exams, with private GitHub submissions and instructor feedback.
 - [ ] Add secure instructor-owned exam creation, editing and publishing in Exams, with learner participation and saved server-scored results.

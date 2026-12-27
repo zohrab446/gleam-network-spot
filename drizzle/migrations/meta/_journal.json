@@ -148,6 +148,20 @@
       "when": 1798184436153,
       "tag": "0020_instructor_exam_create_identifier",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798376661152,
+      "tag": "0021_written_exam_submissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798376783872,
+      "tag": "0022_written_submission_policy_query_scope",
+      "breakpoints": true
     }
   ]
 }

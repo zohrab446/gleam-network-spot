@@ -1699,6 +1699,15 @@ export type Database = {
         }
         Returns: boolean
       }
+      instructor_exam_participant_directory: {
+        Args: {
+          p_exam_id: string
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+        }
+        Returns: Json
+      }
       leaderboard_period_start: { Args: { p_at?: string }; Returns: string }
       pro_start_trial: {
         Args: { p_user: string }

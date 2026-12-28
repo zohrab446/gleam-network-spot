@@ -33,6 +33,9 @@ export type InstructorExam = Omit<InstructorExamValues, "questions" | "id"> & { 
 export function participantDisplayName(profile: { full_name?: string | null; username?: string | null } | null | undefined) {
   return profile?.full_name?.trim() || profile?.username?.trim() || "Adı belirtilmemiş";
 }
+export function hasMoreExamParticipants(page: number, matchingCount: number) {
+  return (page + 1) * 12 < matchingCount;
+}
 export function canManageInstructorExam(userId: string, roles: readonly string[], ownerId?: string) {
   return roles.includes("admin") || (roles.includes("egitmen") && (ownerId === undefined || ownerId === userId));
 }

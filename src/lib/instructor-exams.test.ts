@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { canManageInstructorExam, InstructorExamInput, publicExamQuestions, scoreInstructorExam, ExamQuestionInput, WrittenAnswersInput, WrittenReviewInput, validateWrittenAnswers, participantDisplayName } from "./instructor-exams";
+import { canManageInstructorExam, InstructorExamInput, publicExamQuestions, scoreInstructorExam, ExamQuestionInput, WrittenAnswersInput, WrittenReviewInput, validateWrittenAnswers, participantDisplayName, hasMoreExamParticipants } from "./instructor-exams";
 const questions = [{ q: "Doğru seçenek hangisi?", options: ["A", "B", "C", "D"], answer: 1 }, { q: "İkinci soru hangisi?", options: ["A", "B", "C", "D"], answer: 3 }].map(question => ExamQuestionInput.parse(question));
 const exam = { title: "Temel test", description: "", technology: "Python", level: "beginner", duration_minutes: 30, status: "draft", kind: "quiz", tasks: [], questions };
 describe("instructor exams", () => {
@@ -61,5 +61,13 @@ describe("exam participant names", () => {
     expect(participantDisplayName({ full_name: "Ayse Naz Yilmaz", username: "aysenaz" })).toBe("Ayse Naz Yilmaz");
     expect(participantDisplayName({ full_name: null, username: "aysenaz" })).toBe("aysenaz");
     expect(participantDisplayName(null)).toBe("Adı belirtilmemiş");
+  });
+});
+
+describe("exam participant directory", () => {
+  test("pagination follows the filtered participant count", () => {
+    expect(hasMoreExamParticipants(0, 24)).toBe(true);
+    expect(hasMoreExamParticipants(1, 24)).toBe(false);
+    expect(hasMoreExamParticipants(0, 0)).toBe(false);
   });
 });

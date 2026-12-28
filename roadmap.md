@@ -1,3 +1,6 @@
+# Eğitmen katılımcı görünümü
+- [x] Add a unified instructor participant directory with total count, full names/usernames, search, submission counts and pagination; verify 24 real participants across two pages, search, submissions tab and 375px layout.
+
 # Klasik sınav soruları
 - [x] Add written questions, private learner submissions and instructor scoring; nine validation/scoring tests and desktop/phone question controls passed.
 - [ ] Verify successful written-answer submission and instructor assessment end-to-end — requires human Turnstile verification.

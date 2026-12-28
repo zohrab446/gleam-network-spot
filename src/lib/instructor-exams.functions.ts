@@ -110,6 +110,33 @@ export const listInstructorExamAttempts = createServerFn({ method: "GET" }).midd
     return { attempts: await withParticipantNames((attempts ?? []).slice(0, 20)), hasNext: (attempts ?? []).length > 20 };
   });
 
+const ParticipantDirectory = z.object({
+  total_count: z.number().int().nonnegative(),
+  matching_count: z.number().int().nonnegative(),
+  participants: z.array(z.object({
+    user_id: z.string().uuid(),
+    full_name: z.string().nullable(),
+    username: z.string().nullable(),
+    submission_count: z.number().int().nonnegative(),
+    last_submitted_at: z.string(),
+  })),
+});
+export const listInstructorExamParticipants = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), search: z.string().trim().max(120).default(""), page: z.number().int().min(0).max(100000) }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireManager(context, data.id);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: directory, error } = await supabaseAdmin.rpc("instructor_exam_participant_directory", {
+      p_exam_id: data.id,
+      p_search: data.search,
+      p_offset: data.page * 12,
+      p_limit: 12,
+    });
+    if (error) throw new Error("Katılımcı listesi yüklenemedi.");
+    const parsed = ParticipantDirectory.parse(directory);
+    return { ...parsed, participants: parsed.participants.map(participant => ({ ...participant, participant_name: participantDisplayName(participant) })) };
+  });
+
 export const submitInstructorProject = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth, humanAction("submit_instructor_project")])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), githubUrl: z.string().trim().max(300).url().regex(/^https:\/\/github\.com\/[^/?#]+\/[^/?#]+\/?$/) }).parse(input))
   .handler(async ({ data, context }) => {

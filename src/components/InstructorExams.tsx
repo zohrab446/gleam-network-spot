@@ -2,17 +2,18 @@ import { useState } from "react";
 import { getRouteApi } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Plus, GraduationCap, Pencil, FileText } from "lucide-react";
+import { Plus, GraduationCap, Pencil, FileText, Users, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useT } from "@/lib/i18n";
-import { InstructorExamInput, type ExamQuestion, type InstructorExamValues, type InstructorExam } from "@/lib/instructor-exams";
+import { InstructorExamInput, hasMoreExamParticipants, type ExamQuestion, type InstructorExamValues, type InstructorExam } from "@/lib/instructor-exams";
 import { instructorExamsOptions, instructorResultsOptions } from "@/lib/instructor-exams.queries";
-import { getInstructorExam, saveInstructorExam, submitInstructorExam, listInstructorExamAttempts, submitInstructorProject, listInstructorProjectSubmissions, reviewInstructorProject, submitInstructorWritten, listInstructorWritten, reviewInstructorWritten } from "@/lib/instructor-exams.functions";
+import { getInstructorExam, saveInstructorExam, submitInstructorExam, listInstructorExamAttempts, listInstructorExamParticipants, submitInstructorProject, listInstructorProjectSubmissions, reviewInstructorProject, submitInstructorWritten, listInstructorWritten, reviewInstructorWritten } from "@/lib/instructor-exams.functions";
 
 const route = getRouteApi("/_authenticated/sinavlar");
 const blankQuestion = (): ExamQuestion => ({ type: "multiple_choice", q: "", options: ["", "", "", ""], answer: 0, reference: "" });
@@ -35,26 +36,67 @@ export function InstructorExams() {
     </div>
     {managed && !data.allowed && <p className="text-sm text-muted-foreground">{t("Sınav oluşturmak için onaylı eğitmen yetkisi gerekiyor.", "Approved instructor access is required to create exams.")}</p>}
     {!data.exams.length && <p className="rounded-xl bg-secondary p-5 text-sm text-muted-foreground">{managed ? t("Henüz sınav oluşturmadın.", "You haven't created any exams yet.") : t("Henüz eğitmen sınavı yayınlanmadı.", "No instructor exams have been published yet.")}</p>}
-    <div className="grid gap-3 sm:grid-cols-2">{data.exams.map(exam => <article key={exam.id} className="min-w-0 rounded-xl border border-border p-4"><div className="flex flex-wrap gap-2 text-xs text-primary"><span>{exam.kind === "quiz" ? t("Sorulu sınav", "Question exam") : t("Uygulamalı proje", "Applied project")}</span>{managed && <span>{exam.status === "published" ? t("Yayında", "Published") : t("Taslak", "Draft")}</span>}</div><h3 data-no-translate className="mt-2 break-words text-sm font-bold">{exam.title}</h3><p data-no-translate className="mt-1 line-clamp-3 text-xs text-muted-foreground">{exam.description}</p><p className="mt-3 text-xs text-muted-foreground"><span data-no-translate>{exam.technology}</span> · {exam.question_count} {exam.kind === "quiz" ? t("soru", "questions") : t("görev", "tasks")} · {t("Önerilen süre:", "Suggested time:")} {exam.duration_minutes} {t("dakika", "minutes")}</p><p className="mt-1 text-xs text-muted-foreground">{exam.level === "beginner" ? t("Başlangıç", "Beginner") : exam.level === "intermediate" ? t("Orta", "Intermediate") : t("İleri", "Advanced")}</p><div className="mt-4 flex flex-wrap gap-2">{managed ? <><Button size="sm" variant="outline" onClick={() => setEditor(exam.id)}><Pencil />{t("Düzenle", "Edit")}</Button>{<Button size="sm" variant="outline" onClick={() => setReview(exam.id)}>{t("Teslimleri İncele", "Review Submissions")}</Button>}</> : <Button size="sm" onClick={() => setSelected(exam.id)}>{exam.kind === "quiz" ? t("Sınava Başla", "Start Exam") : t("Detaylar ve Teslim", "Details and Submission")}</Button>}</div></article>)}</div>
+    <div className="grid gap-3 sm:grid-cols-2">{data.exams.map(exam => <article key={exam.id} className="min-w-0 rounded-xl border border-border p-4"><div className="flex flex-wrap gap-2 text-xs text-primary"><span>{exam.kind === "quiz" ? t("Sorulu sınav", "Question exam") : t("Uygulamalı proje", "Applied project")}</span>{managed && <span>{exam.status === "published" ? t("Yayında", "Published") : t("Taslak", "Draft")}</span>}</div><h3 data-no-translate className="mt-2 break-words text-sm font-bold">{exam.title}</h3><p data-no-translate className="mt-1 line-clamp-3 text-xs text-muted-foreground">{exam.description}</p><p className="mt-3 text-xs text-muted-foreground"><span data-no-translate>{exam.technology}</span> · {exam.question_count} {exam.kind === "quiz" ? t("soru", "questions") : t("görev", "tasks")} · {t("Önerilen süre:", "Suggested time:")} {exam.duration_minutes} {t("dakika", "minutes")}</p><p className="mt-1 text-xs text-muted-foreground">{exam.level === "beginner" ? t("Başlangıç", "Beginner") : exam.level === "intermediate" ? t("Orta", "Intermediate") : t("İleri", "Advanced")}</p><div className="mt-4 flex flex-wrap gap-2">{managed ? <><Button size="sm" variant="outline" onClick={() => setEditor(exam.id)}><Pencil />{t("Düzenle", "Edit")}</Button>{<Button size="sm" variant="outline" onClick={() => setReview(exam.id)}><Users />{t("Katılımcılar ve Teslimler", "Participants and Submissions")}</Button>}</> : <Button size="sm" onClick={() => setSelected(exam.id)}>{exam.kind === "quiz" ? t("Sınava Başla", "Start Exam") : t("Detaylar ve Teslim", "Details and Submission")}</Button>}</div></article>)}</div>
     <Pager page={page} hasNext={data.hasNext} onChange={value => change(managed ? "manage" : "catalog", value)} />
     {editor && <ExamEditor id={editor} onClose={() => setEditor(null)} />}
     {selected && <ExamParticipation id={selected} onClose={() => setSelected(null)} />}
-    {review && <Dialog open onOpenChange={open => !open && setReview(null)}><DialogContent className="max-h-[85dvh] overflow-y-auto"><DialogHeader><DialogTitle>{t("Sınav Teslimleri", "Exam Submissions")}</DialogTitle><DialogDescription>{t("Teslimleri inceleyip değerlendirebilirsin.", "Review and assess submissions.")}</DialogDescription></DialogHeader><ExamReview id={review} exam={data.exams.find(exam => exam.id === review)} /></DialogContent></Dialog>}
+    {review && <Dialog open onOpenChange={open => !open && setReview(null)}><DialogContent className="max-h-[90dvh] max-w-3xl overflow-y-auto"><DialogHeader><DialogTitle>{t("Sınav Katılımcıları ve Teslimleri", "Exam Participants and Submissions")}</DialogTitle><DialogDescription data-no-translate>{data.exams.find(exam => exam.id === review)?.title ?? t("Katılımcıları ve teslimleri inceleyebilirsin.", "Review participants and submissions.")}</DialogDescription></DialogHeader><ExamReview id={review} exam={data.exams.find(exam => exam.id === review)} /></DialogContent></Dialog>}
   </section>;
 }
 function ExamReview({ id, exam }: { id: string; exam: InstructorExam | undefined }) {
   const t = useT();
   const detail = useQuery({ queryKey: ["instructor-exam", id, true], queryFn: () => getInstructorExam({ data: { id, managed: true } }), enabled: exam?.kind === "quiz" });
   if (!exam) return <p role="alert">{t("Sınav bulunamadı.", "Exam not found.")}</p>;
-  if (exam.kind === "project") return <ProjectSubmissions id={id} managed />;
-  if (detail.isPending) return <p>{t("Yükleniyor…", "Loading…")}</p>;
-  if (detail.isError || !detail.data) return <p role="alert">{t("Sınav teslimleri yüklenemedi.", "Could not load exam submissions.")}</p>;
-  return detail.data.questions.some(question => question.type === "written") ? <WrittenSubmissions id={id} managed /> : <QuizAttempts id={id} />;
+  let submissions;
+  if (exam.kind === "project") submissions = <ProjectSubmissions id={id} managed />;
+  else if (detail.isPending) submissions = <p>{t("Yükleniyor…", "Loading…")}</p>;
+  else if (detail.isError || !detail.data) submissions = <p role="alert">{t("Sınav teslimleri yüklenemedi.", "Could not load exam submissions.")}</p>;
+  else submissions = detail.data.questions.some(question => question.type === "written") ? <WrittenSubmissions id={id} managed /> : <QuizAttempts id={id} />;
+  return <Tabs defaultValue="participants" className="space-y-4">
+    <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="participants"><Users className="size-4" />{t("Katılımcılar", "Participants")}</TabsTrigger><TabsTrigger value="submissions"><FileText className="size-4" />{t("Teslimler", "Submissions")}</TabsTrigger></TabsList>
+    <TabsContent value="participants"><ExamParticipants id={id} /></TabsContent>
+    <TabsContent value="submissions">{submissions}</TabsContent>
+  </Tabs>;
 }
 
 function ParticipantName({ name, username }: { name: string | null; username: string | null }) {
   const t = useT();
   return <div className="min-w-0"><p className="break-words text-sm font-bold" data-no-translate>{name ?? t("Adı belirtilmemiş", "Name not provided")}</p>{username && name !== username && <p className="break-words text-xs text-muted-foreground" data-no-translate>@{username}</p>}</div>;
+}
+
+function ExamParticipants({ id }: { id: string }) {
+  const t = useT();
+  const [page, setPage] = useState(0);
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const query = useQuery({
+    queryKey: ["instructor-participants", id, page, search],
+    queryFn: () => listInstructorExamParticipants({ data: { id, page, search } }),
+    placeholderData: previous => previous,
+  });
+  const total = query.data?.total_count ?? 0;
+  const matching = query.data?.matching_count ?? 0;
+  const hasNext = hasMoreExamParticipants(page, matching);
+  return <div className="space-y-4">
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-xl bg-secondary p-4">
+      <div className="flex size-11 items-center justify-center rounded-xl bg-background text-primary"><Users className="size-5" /></div>
+      <div className="min-w-0"><p className="text-2xl font-bold" aria-live="polite">{query.isPending ? "…" : total}</p><p className="text-xs text-muted-foreground">{t("toplam katılımcı", "total participants")}</p></div>
+    </div>
+    <form className="grid grid-cols-[minmax(0,1fr)_auto] gap-2" onSubmit={event => { event.preventDefault(); setPage(0); setSearch(searchInput.trim()); }}>
+      <Input aria-label={t("Katılımcı ara", "Search participants")} value={searchInput} maxLength={120} placeholder={t("Ad soyad veya kullanıcı adı ara", "Search full name or username")} onChange={event => setSearchInput(event.target.value)} />
+      <Button type="submit" variant="outline"><Search />{t("Ara", "Search")}</Button>
+    </form>
+    {search && <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><p>{matching} {t("kişi bulundu", "people found")}</p><Button size="sm" variant="ghost" onClick={() => { setPage(0); setSearch(""); setSearchInput(""); }}>{t("Aramayı Temizle", "Clear Search")}</Button></div>}
+    {query.isPending && <p>{t("Yükleniyor…", "Loading…")}</p>}
+    {query.isError && <p role="alert">{t("Katılımcı listesi yüklenemedi.", "Could not load the participant list.")}</p>}
+    {query.data && total === 0 && <p className="rounded-xl bg-secondary p-5 text-sm text-muted-foreground">{t("Henüz sınava katılan yok.", "No exam participants yet.")}</p>}
+    {query.data && total > 0 && matching === 0 && <p className="rounded-xl bg-secondary p-5 text-sm text-muted-foreground">{t("Aramanla eşleşen katılımcı bulunamadı.", "No participants match your search.")}</p>}
+    <div className="space-y-2">{query.data?.participants.map(participant => <article key={participant.user_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border p-3 sm:flex sm:justify-between">
+      <ParticipantName name={participant.participant_name} username={participant.username} />
+      <div className="shrink-0 text-right"><p className="text-xs font-semibold text-primary">{participant.submission_count} {t("teslim", "submissions")}</p><p className="mt-1 text-xs text-muted-foreground">{t("Son katılım:", "Last submission:")} {new Date(participant.last_submitted_at).toLocaleDateString()}</p></div>
+    </article>)}</div>
+    {query.data && matching > 0 && <Pager page={page} hasNext={hasNext} onChange={setPage} />}
+  </div>;
 }
 
 function QuizAttempts({ id }: { id: string }) {

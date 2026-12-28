@@ -4,7 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { humanAction } from "./turnstile-middleware";
-import { canManageInstructorExam, ExamQuestionInput, InstructorExamInput, publicExamQuestions, scoreInstructorExam, type InstructorExam, WrittenAnswersInput, WrittenReviewInput, validateWrittenAnswers } from "./instructor-exams";
+import { canManageInstructorExam, ExamQuestionInput, InstructorExamInput, publicExamQuestions, scoreInstructorExam, participantDisplayName, type InstructorExam, WrittenAnswersInput, WrittenReviewInput, validateWrittenAnswers } from "./instructor-exams";
 
 type Context = { supabase: SupabaseClient<Database>; userId: string };
 async function permissions(context: Context, ownerId?: string) {
@@ -25,6 +25,22 @@ async function requireManager(context: Context, id?: string) {
   }
   return access;
 }
+
+// Yalnızca requireManager sonrası çağrılır; eğitmenler başka sınavların profillerini okuyamaz.
+async function withParticipantNames<T extends { user_id: string }>(rows: T[]) {
+  const ids = [...new Set(rows.map(row => row.user_id))];
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: profiles, error } = ids.length
+    ? await supabaseAdmin.from("profiles").select("id,username,full_name").in("id", ids)
+    : { data: [], error: null };
+  if (error) throw new Error("Katılımcı adları yüklenemedi.");
+  const byId = new Map(profiles.map(profile => [profile.id, profile]));
+  return rows.map(row => {
+    const profile = byId.get(row.user_id);
+    return { ...row, participant_name: participantDisplayName(profile), participant_username: profile?.username ?? null };
+  });
+}
+
 const IdInput = z.object({ id: z.string().uuid() });
 export const listInstructorExams = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ page: z.number().int().min(0).max(100000).default(0), managed: z.boolean().default(false) }).parse(input))
@@ -82,6 +98,18 @@ export const listInstructorExamResults = createServerFn({ method: "GET" }).middl
     if (error) throw new Error("Sonuçlar yüklenemedi.");
     return { results: (results ?? []).slice(0, 20), hasNext: (results ?? []).length > 20 };
   });
+export const listInstructorExamAttempts = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), page: z.number().int().min(0).max(100000) }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireManager(context, data.id);
+    const { data: attempts, error } = await context.supabase.from("instructor_exam_attempts")
+      .select("id,user_id,score,correct_count,total_questions,created_at")
+      .eq("exam_id", data.id).order("created_at", { ascending: false }).order("id")
+      .range(data.page * 20, data.page * 20 + 20);
+    if (error) throw new Error("Sınava katılanlar yüklenemedi.");
+    return { attempts: await withParticipantNames((attempts ?? []).slice(0, 20)), hasNext: (attempts ?? []).length > 20 };
+  });
+
 export const submitInstructorProject = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth, humanAction("submit_instructor_project")])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), githubUrl: z.string().trim().max(300).url().regex(/^https:\/\/github\.com\/[^/?#]+\/[^/?#]+\/?$/) }).parse(input))
   .handler(async ({ data, context }) => {
@@ -96,11 +124,12 @@ export const listInstructorProjectSubmissions = createServerFn({ method: "GET" }
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), managed: z.boolean(), page: z.number().int().min(0).max(100000) }).parse(input))
   .handler(async ({ data, context }) => {
     if (data.managed) await requireManager(context, data.id);
-    let query = context.supabase.from("instructor_exam_submissions").select("id,github_url,status,feedback,updated_at").eq("exam_id", data.id).order("updated_at", { ascending: false }).order("id");
+    let query = context.supabase.from("instructor_exam_submissions").select("id,user_id,github_url,status,feedback,updated_at").eq("exam_id", data.id).order("updated_at", { ascending: false }).order("id");
     if (!data.managed) query = query.eq("user_id", context.userId);
     const { data: submissions, error } = await query.range(data.page * 20, data.page * 20 + 20);
     if (error) throw new Error("Teslimler yüklenemedi.");
-    return { submissions: (submissions ?? []).slice(0, 20), hasNext: (submissions ?? []).length > 20 };
+    const pageRows = (submissions ?? []).slice(0, 20);
+    return { submissions: data.managed ? await withParticipantNames(pageRows) : pageRows.map(row => ({ ...row, participant_name: null, participant_username: null })), hasNext: (submissions ?? []).length > 20 };
   });
 export const reviewInstructorProject = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth, humanAction("review_instructor_project")])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), examId: z.string().uuid(), feedback: z.string().trim().min(3).max(4000) }).parse(input))
@@ -135,7 +164,8 @@ export const listInstructorWritten = createServerFn({ method: "GET" }).middlewar
     if (!data.managed) query = query.eq("user_id", context.userId);
     const { data: submissions, error } = await query.range(data.page * 20, data.page * 20 + 20);
     if (error) throw new Error("Klasik cevaplar yüklenemedi.");
-    return { submissions: (submissions ?? []).slice(0, 20), hasNext: (submissions ?? []).length > 20 };
+    const pageRows = (submissions ?? []).slice(0, 20);
+    return { submissions: data.managed ? await withParticipantNames(pageRows) : pageRows.map(row => ({ ...row, participant_name: null, participant_username: null })), hasNext: (submissions ?? []).length > 20 };
   });
 export const reviewInstructorWritten = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth, humanAction("review_instructor_written")])
   .inputValidator((input: unknown) => WrittenReviewInput.parse(input))

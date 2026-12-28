@@ -10,9 +10,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useT } from "@/lib/i18n";
-import { InstructorExamInput, type ExamQuestion, type InstructorExamValues } from "@/lib/instructor-exams";
+import { InstructorExamInput, type ExamQuestion, type InstructorExamValues, type InstructorExam } from "@/lib/instructor-exams";
 import { instructorExamsOptions, instructorResultsOptions } from "@/lib/instructor-exams.queries";
-import { getInstructorExam, saveInstructorExam, submitInstructorExam, submitInstructorProject, listInstructorProjectSubmissions, reviewInstructorProject, submitInstructorWritten, listInstructorWritten, reviewInstructorWritten } from "@/lib/instructor-exams.functions";
+import { getInstructorExam, saveInstructorExam, submitInstructorExam, listInstructorExamAttempts, submitInstructorProject, listInstructorProjectSubmissions, reviewInstructorProject, submitInstructorWritten, listInstructorWritten, reviewInstructorWritten } from "@/lib/instructor-exams.functions";
 
 const route = getRouteApi("/_authenticated/sinavlar");
 const blankQuestion = (): ExamQuestion => ({ type: "multiple_choice", q: "", options: ["", "", "", ""], answer: 0, reference: "" });
@@ -39,9 +39,31 @@ export function InstructorExams() {
     <Pager page={page} hasNext={data.hasNext} onChange={value => change(managed ? "manage" : "catalog", value)} />
     {editor && <ExamEditor id={editor} onClose={() => setEditor(null)} />}
     {selected && <ExamParticipation id={selected} onClose={() => setSelected(null)} />}
-    {review && <Dialog open onOpenChange={open => !open && setReview(null)}><DialogContent className="max-h-[85dvh] overflow-y-auto"><DialogHeader><DialogTitle>{t("Sınav Teslimleri", "Exam Submissions")}</DialogTitle><DialogDescription>{t("Teslimleri inceleyip değerlendirebilirsin.", "Review and assess submissions.")}</DialogDescription></DialogHeader>{data.exams.find(exam => exam.id === review)?.kind === "project" ? <ProjectSubmissions id={review} managed /> : <WrittenSubmissions id={review} managed />}</DialogContent></Dialog>}
+    {review && <Dialog open onOpenChange={open => !open && setReview(null)}><DialogContent className="max-h-[85dvh] overflow-y-auto"><DialogHeader><DialogTitle>{t("Sınav Teslimleri", "Exam Submissions")}</DialogTitle><DialogDescription>{t("Teslimleri inceleyip değerlendirebilirsin.", "Review and assess submissions.")}</DialogDescription></DialogHeader><ExamReview id={review} exam={data.exams.find(exam => exam.id === review)} /></DialogContent></Dialog>}
   </section>;
 }
+function ExamReview({ id, exam }: { id: string; exam: InstructorExam | undefined }) {
+  const t = useT();
+  const detail = useQuery({ queryKey: ["instructor-exam", id, true], queryFn: () => getInstructorExam({ data: { id, managed: true } }), enabled: exam?.kind === "quiz" });
+  if (!exam) return <p role="alert">{t("Sınav bulunamadı.", "Exam not found.")}</p>;
+  if (exam.kind === "project") return <ProjectSubmissions id={id} managed />;
+  if (detail.isPending) return <p>{t("Yükleniyor…", "Loading…")}</p>;
+  if (detail.isError || !detail.data) return <p role="alert">{t("Sınav teslimleri yüklenemedi.", "Could not load exam submissions.")}</p>;
+  return detail.data.questions.some(question => question.type === "written") ? <WrittenSubmissions id={id} managed /> : <QuizAttempts id={id} />;
+}
+
+function ParticipantName({ name, username }: { name: string | null; username: string | null }) {
+  const t = useT();
+  return <div className="min-w-0"><p className="break-words text-sm font-bold" data-no-translate>{name ?? t("Adı belirtilmemiş", "Name not provided")}</p>{username && name !== username && <p className="break-words text-xs text-muted-foreground" data-no-translate>@{username}</p>}</div>;
+}
+
+function QuizAttempts({ id }: { id: string }) {
+  const t = useT();
+  const [page, setPage] = useState(0);
+  const query = useQuery({ queryKey: ["instructor-attempts", id, page], queryFn: () => listInstructorExamAttempts({ data: { id, page } }) });
+  return <div className="space-y-3"><h3 className="text-sm font-bold">{t("Sınava Katılanlar", "Exam Participants")}</h3>{query.isPending && <p>{t("Yükleniyor…", "Loading…")}</p>}{query.isError && <p role="alert">{t("Katılımcılar yüklenemedi.", "Could not load participants.")}</p>}{query.data && !query.data.attempts.length && <p className="text-sm text-muted-foreground">{t("Henüz sınava katılan yok.", "No exam participants yet.")}</p>}{query.data?.attempts.map(attempt => <article key={attempt.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border p-3"><ParticipantName name={attempt.participant_name} username={attempt.participant_username} /><div className="text-right"><p className="font-bold text-primary">{attempt.score}/100</p><p className="text-xs text-muted-foreground">{attempt.correct_count}/{attempt.total_questions} {t("doğru", "correct")}</p></div><p className="col-span-2 text-xs text-muted-foreground">{new Date(attempt.created_at).toLocaleString()}</p></article>)}{query.data && <Pager page={page} hasNext={query.data.hasNext} onChange={setPage} />}</div>;
+}
+
 function Pager({ page, hasNext, onChange }: { page: number; hasNext: boolean; onChange: (page: number) => void }) {
   const t = useT();
   if (!page && !hasNext) return null;
@@ -101,7 +123,7 @@ function ProjectSubmissions({ id, managed }: { id: string; managed: boolean }) {
   const t = useT();
   const [page, setPage] = useState(0);
   const query = useQuery({ queryKey: ["instructor-submissions", id, managed, page], queryFn: () => listInstructorProjectSubmissions({ data: { id, managed, page } }) });
-  return <div className="space-y-3">{query.isPending && <p>{t("Yükleniyor…", "Loading…")}</p>}{query.isError && <p role="alert">{t("Teslimler yüklenemedi.", "Could not load submissions.")}</p>}{query.data && !query.data.submissions.length && <p className="text-sm text-muted-foreground">{t("Henüz teslim yok.", "No submissions yet.")}</p>}{query.data?.submissions.map(submission => <div key={submission.id} className="rounded-xl border border-border p-3"><a className="block break-all text-sm text-primary underline" data-no-translate href={submission.github_url} target="_blank" rel="noopener noreferrer">{submission.github_url}</a><p className="mt-2 text-xs">{submission.status === "reviewed" ? t("İncelendi", "Reviewed") : t("Teslim Edildi", "Submitted")}</p>{submission.feedback && <p data-no-translate className="mt-2 whitespace-pre-wrap text-sm">{submission.feedback}</p>}{managed && <ReviewForm id={submission.id} examId={id} />}</div>)}{query.data && <Pager page={page} hasNext={query.data.hasNext} onChange={setPage} />}</div>;
+  return <div className="space-y-3">{query.isPending && <p>{t("Yükleniyor…", "Loading…")}</p>}{query.isError && <p role="alert">{t("Teslimler yüklenemedi.", "Could not load submissions.")}</p>}{query.data && !query.data.submissions.length && <p className="text-sm text-muted-foreground">{t("Henüz teslim yok.", "No submissions yet.")}</p>}{query.data?.submissions.map(submission => <div key={submission.id} className="rounded-xl border border-border p-3">{managed && <div className="mb-3"><ParticipantName name={submission.participant_name} username={submission.participant_username} /></div>}<a className="block break-all text-sm text-primary underline" data-no-translate href={submission.github_url} target="_blank" rel="noopener noreferrer">{submission.github_url}</a><p className="mt-2 text-xs">{submission.status === "reviewed" ? t("İncelendi", "Reviewed") : t("Teslim Edildi", "Submitted")}</p>{submission.feedback && <p data-no-translate className="mt-2 whitespace-pre-wrap text-sm">{submission.feedback}</p>}{managed && <ReviewForm id={submission.id} examId={id} />}</div>)}{query.data && <Pager page={page} hasNext={query.data.hasNext} onChange={setPage} />}</div>;
 }
 function ReviewForm({ id, examId }: { id: string; examId: string }) {
   const t = useT();
@@ -125,7 +147,7 @@ function WrittenSubmissions({ id, managed }: { id?: string; managed: boolean }) 
   return <div className="space-y-3"><h3 className="text-sm font-bold">{t("Klasik Sınav Cevapları", "Written Exam Answers")}</h3>{query.isPending && <p>{t("Yükleniyor…", "Loading…")}</p>}{query.isError && <p role="alert">{t("Cevaplar yüklenemedi.", "Could not load answers.")}</p>}{query.data && !query.data.submissions.length && <p className="text-sm text-muted-foreground">{t("Henüz klasik sınav teslimi yok.", "No written exam submissions yet.")}</p>}{query.data?.submissions.map(submission => {
     const questions = submission.questions as { q: string; options: string[] }[];
     const answers = submission.answers as (string | number | null)[];
-    return <article key={submission.id} className="space-y-3 rounded-xl border border-border p-3"><h4 data-no-translate className="break-words font-bold">{submission.exam_title}</h4>{managed && <p className="break-all text-xs">{t("Öğrenci kaydı:", "Learner ID:")} <span data-no-translate>{submission.user_id}</span></p>}{questions.map((question, index) => <div key={index} data-no-translate className="whitespace-pre-wrap break-words text-sm"><p className="font-semibold">{index + 1}. {question.q}</p><p>{typeof answers[index] === "number" ? question.options[answers[index] as number] : answers[index] || "—"}</p></div>)}<p className="text-sm text-primary">{submission.status === "reviewed" ? `${submission.score}/100` : t("Eğitmen değerlendirmesi bekleniyor", "Awaiting instructor review")}</p>{submission.feedback && <p data-no-translate className="whitespace-pre-wrap break-words text-sm">{submission.feedback}</p>}{managed && id && <WrittenReviewForm id={submission.id} examId={id} />}</article>;
+    return <article key={submission.id} className="space-y-3 rounded-xl border border-border p-3"><h4 data-no-translate className="break-words font-bold">{submission.exam_title}</h4>{managed && <ParticipantName name={submission.participant_name} username={submission.participant_username} />}{questions.map((question, index) => <div key={index} data-no-translate className="whitespace-pre-wrap break-words text-sm"><p className="font-semibold">{index + 1}. {question.q}</p><p>{typeof answers[index] === "number" ? question.options[answers[index] as number] : answers[index] || "—"}</p></div>)}<p className="text-sm text-primary">{submission.status === "reviewed" ? `${submission.score}/100` : t("Eğitmen değerlendirmesi bekleniyor", "Awaiting instructor review")}</p>{submission.feedback && <p data-no-translate className="whitespace-pre-wrap break-words text-sm">{submission.feedback}</p>}{managed && id && <WrittenReviewForm id={submission.id} examId={id} />}</article>;
   })}{query.data && <Pager page={page} hasNext={query.data.hasNext} onChange={setPage} />}</div>;
 }
 function WrittenReviewForm({ id, examId }: { id: string; examId: string }) {

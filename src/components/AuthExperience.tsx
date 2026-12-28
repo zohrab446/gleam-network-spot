@@ -26,6 +26,7 @@ export function AuthPage({ portal = "student" }: { portal?: AuthPortal }) {
   const { session, loading } = useAuth();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
+  const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -88,7 +89,7 @@ export function AuthPage({ portal = "student" }: { portal?: AuthPortal }) {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: { emailRedirectTo: window.location.origin, data: { full_name: fullName.trim() } },
         });
         if (error) throw error;
         if (!data.session) {
@@ -147,6 +148,7 @@ export function AuthPage({ portal = "student" }: { portal?: AuthPortal }) {
           {session && portal !== "student" && !destination && <div role="status" className="mt-3 rounded-xl border border-border p-4 text-sm"><p>{rolesQuery.isPending ? t("Yetkin kontrol ediliyor…", "Checking your access…") : rolesQuery.isError ? t("Yetki kontrolü yapılamadı. Tekrar dene.", "Could not check access. Try again.") : t("Hesabının bu alana erişim yetkisi yok. Admin onayı gerekiyor.", "Your account does not have access to this workspace. Admin approval is required.")}</p>{rolesQuery.isError && <Button variant="link" onClick={() => void rolesQuery.refetch()}>{t("Tekrar dene", "Try again")}</Button>}<Button asChild variant="link"><Link to="/dashboard">{t("Ana panele git", "Go to dashboard")}</Link></Button></div>}
           <p className="mt-3 text-sm leading-6 text-muted-foreground">{mode === "signin" ? "Hesabına giriş yaparak öğrenmeye, üretmeye ve gelişmeye devam et." : "Hesabını oluştur, kodlama yolculuğuna bugün başla."}</p>
           <form className="mt-7 space-y-5" onSubmit={withEmail}>
+            {mode === "signup" && <div className="space-y-2"><Label htmlFor="full-name">{t("Ad Soyad", "Full name")}</Label><Input id="full-name" required minLength={2} maxLength={120} autoComplete="name" value={fullName} onChange={event => setFullName(event.target.value)} placeholder={t("Adınız ve soyadınız", "Your full name")} className="h-11 rounded-xl" /></div>}
             <div className="space-y-2"><Label htmlFor="email">E-posta</Label><div className="relative"><Mail className="absolute left-3 top-3 size-4 text-muted-foreground" /><Input id="email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="ornek@email.com" className="h-11 rounded-xl pl-10" /></div></div>
             <div className="space-y-2"><Label htmlFor="password">Şifre</Label><div className="relative"><LockKeyhole className="absolute left-3 top-3 size-4 text-muted-foreground" /><Input id="password" type={showPassword ? "text" : "password"} required minLength={6} autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Şifrenizi girin" className="h-11 rounded-xl pl-10 pr-11" /><Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Şifreyi gizle" : "Şifreyi göster"}>{showPassword ? <EyeOff /> : <Eye />}</Button></div></div>
             {mode === "signin" && <div className="flex items-center justify-between gap-2 text-xs"><span className="flex items-center gap-1.5 text-muted-foreground"><ShieldCheck className="size-4 text-primary" />Güvenli oturum</span><Link to="/sifre-sifirla" className="font-semibold text-primary">Şifremi unuttum?</Link></div>}

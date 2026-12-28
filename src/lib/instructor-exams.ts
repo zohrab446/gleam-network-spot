@@ -30,6 +30,9 @@ export const InstructorExamInput = z.object({
 export type InstructorExamValues = z.infer<typeof InstructorExamInput>;
 export type ExamQuestion = z.infer<typeof ExamQuestionInput>;
 export type InstructorExam = Omit<InstructorExamValues, "questions" | "id"> & { id: string; owner_id: string; question_count: number; updated_at: string };
+export function participantDisplayName(profile: { full_name?: string | null; username?: string | null } | null | undefined) {
+  return profile?.full_name?.trim() || profile?.username?.trim() || "Adı belirtilmemiş";
+}
 export function canManageInstructorExam(userId: string, roles: readonly string[], ownerId?: string) {
   return roles.includes("admin") || (roles.includes("egitmen") && (ownerId === undefined || ownerId === userId));
 }

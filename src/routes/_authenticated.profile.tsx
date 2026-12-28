@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Crown } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { isProActive } from "@/lib/energy";
 import { BADGES, AVATAR_COLORS, AVATAR_SHAPES, SHAPE_GLYPH, avatarHex } from "@/lib/gamification";
@@ -8,6 +9,7 @@ import { useBadges, useProfile, useProgress, useUpdateProfile } from "@/hooks/us
 import { AppShell } from "@/components/AppShell";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -113,6 +115,10 @@ function ProfilePage() {
             <Stat label={t("İpucu hakkı", "Hint credits")} value={isProActive(profile) ? t("Sınırsız", "Unlimited") : profile.hint_credits} />
 
           </dl>
+          <FullNameEditor value={profile.full_name ?? ""} saving={updateProfile.isPending} onSave={async full_name => {
+            await updateProfile.mutateAsync({ full_name });
+            toast.success(t("Ad soyad güncellendi.", "Full name updated."));
+          }} />
         </section>
 
         <section className="card-surface p-6">
@@ -249,4 +255,23 @@ function Stat({ label, value }: { label: string; value: string | number }) {
       <dd className="font-display text-xl font-extrabold">{value}</dd>
     </div>
   );
+}
+
+function FullNameEditor({ value, saving, onSave }: { value: string; saving: boolean; onSave: (value: string) => Promise<void> }) {
+  const t = useT();
+  const [name, setName] = useState(value);
+  const [error, setError] = useState("");
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    const fullName = name.trim();
+    if (fullName.length < 2 || fullName.length > 120) { setError(t("Ad soyad 2–120 karakter olmalı.", "Full name must be 2–120 characters.")); return; }
+    setError("");
+    try { await onSave(fullName); } catch { setError(t("Ad soyad kaydedilemedi. Tekrar dene.", "Could not save your full name. Try again.")); }
+  }
+  return <form className="mt-6 border-t border-border pt-5" onSubmit={submit}>
+    <Label htmlFor="profile-full-name">{t("Ad Soyad", "Full name")}</Label>
+    <p className="mt-1 text-xs text-muted-foreground">{t("Sınavlara katıldığında eğitmenin bu adı görebilir.", "Your instructor can see this name when you take an exam.")}</p>
+    <div className="mt-2 flex flex-col gap-2 sm:flex-row"><Input id="profile-full-name" required minLength={2} maxLength={120} autoComplete="name" value={name} onChange={event => setName(event.target.value)} /><Button className="shrink-0" disabled={saving}>{saving ? t("Kaydediliyor…", "Saving…") : t("Adı Kaydet", "Save Name")}</Button></div>
+    {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
+  </form>;
 }

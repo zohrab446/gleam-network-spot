@@ -1061,6 +1061,7 @@ export type Database = {
           energy_day: string
           energy_updated_at: string
           favorite_language: string | null
+          full_name: string | null
           hint_credits: number
           id: string
           is_pro: boolean
@@ -1113,6 +1114,7 @@ export type Database = {
           energy_day?: string
           energy_updated_at?: string
           favorite_language?: string | null
+          full_name?: string | null
           hint_credits?: number
           id: string
           is_pro?: boolean
@@ -1164,6 +1166,7 @@ export type Database = {
           energy_day?: string
           energy_updated_at?: string
           favorite_language?: string | null
+          full_name?: string | null
           hint_credits?: number
           id?: string
           is_pro?: boolean
@@ -1452,6 +1455,7 @@ export type Database = {
           energy_day: string
           energy_updated_at: string
           favorite_language: string | null
+          full_name: string | null
           hint_credits: number
           id: string
           is_pro: boolean
@@ -1513,6 +1517,7 @@ export type Database = {
           energy_day: string
           energy_updated_at: string
           favorite_language: string | null
+          full_name: string | null
           hint_credits: number
           id: string
           is_pro: boolean
@@ -1605,6 +1610,7 @@ export type Database = {
           energy_day: string
           energy_updated_at: string
           favorite_language: string | null
+          full_name: string | null
           hint_credits: number
           id: string
           is_pro: boolean
@@ -1711,6 +1717,7 @@ export type Database = {
           energy_day: string
           energy_updated_at: string
           favorite_language: string | null
+          full_name: string | null
           hint_credits: number
           id: string
           is_pro: boolean

@@ -22,6 +22,7 @@ export type Profile = {
   id: string;
   email: string | null;
   username: string | null;
+  full_name: string | null;
   avatar_shape: string;
   avatar_color: string;
   level: number;
@@ -172,6 +173,7 @@ export function useLeaderboard(scope: "all" | "weekly" | "monthly") {
 
 /** Yalnızca serbest profil alanları istemciden güncellenebilir (mass assignment koruması). */
 const EDITABLE_PROFILE_FIELDS = [
+  "full_name",
   "avatar_shape",
   "avatar_color",
   "sound_enabled",

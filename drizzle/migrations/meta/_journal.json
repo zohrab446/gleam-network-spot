@@ -162,6 +162,13 @@
       "when": 1798376783872,
       "tag": "0022_written_submission_policy_query_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798462305349,
+      "tag": "0023_add_profile_full_names",
+      "breakpoints": true
     }
   ]
 }
